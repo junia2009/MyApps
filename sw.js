@@ -1,5 +1,5 @@
 // scripts/build.mjs が書き出す。手で編集しない
-const CACHE = 'myapps-mxajpaw8';
+const CACHE = 'myapps-mxajt8a2';
 const PRECACHE = [
   "./",
   "style.css",
