@@ -22,6 +22,7 @@
 5. CM を作るなら、アプリを操作した画面を録画して `node scripts/cm.mjs <id> <録画> ["使う区間(秒) 例 3-8,12-15"]` を実行する。`media/<id>/` に `cm.mp4`(縦 720×1280・14秒)・`poster.jpg`・`preview.mp4`(カードの試し見)・`og.jpg`(共有画像)が書き出されるので、もう一度 4 を実行する
 
 イチオシ欄は `apps.js` の `FEATURED` で選ぶ(横長の `thumbs/<id>-wide.webp` を使う)。
+通し番号の先頭に固定するアプリは `apps.js` の `PINNED` に順に書く(ほかは分類順・新しい順に続く)。
 Qiita の記事やプロフィールへのリンクは `site.js` の `SITE.qiita` / `SITE.articles` に書くと出る。
 
 ## 構成
