@@ -1,7 +1,7 @@
 // トップページ・個人ページ・生成スクリプト(scripts/build.mjs)で共有する部品。
 // ブラウザでも Node でも動くように、DOM には触らない(文字列を返すだけ)。
 
-import { APPS, CATEGORIES, repoUrl } from './apps.js';
+import { APPS, CATEGORIES, PINNED, repoUrl } from './apps.js';
 
 export const SITE = {
   name: 'うりぼうスタジオ',
@@ -33,7 +33,8 @@ export function isRecent(updated, now = new Date()) {
 // 分類の順 → 新しく手を入れた順
 export function sortedApps(list = APPS) {
   const order = Object.fromEntries(CATEGORIES.map((c, i) => [c.id, i]));
-  return [...list].sort((a, b) => order[a.cat] - order[b.cat] || b.updated.localeCompare(a.updated));
+  const pin = (a) => (PINNED.includes(a.id) ? PINNED.indexOf(a.id) : PINNED.length);
+  return [...list].sort((a, b) => pin(a) - pin(b) || order[a.cat] - order[b.cat] || b.updated.localeCompare(a.updated));
 }
 
 // 2桁の通し番号(01, 02, …)
