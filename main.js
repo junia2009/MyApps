@@ -70,14 +70,16 @@ function carousel() {
   const AUTO = 6000;               // 動画1周ぶんで次へ
   let pos = +stage.dataset.start || 0;  // 今の位置(小数。0 = 1枚目が正面)
   let target = pos, vel = 0, dragging = false, active = -1, raf = 0, lastTouch = -1e9, timer = 0;
-  let W = 0, R = 0;
+  let W = 0, R = 0, GAP = 0;
   hero.classList.add('has-ring');
 
   const wrap = (d) => ((d % N) + N * 1.5) % N - N / 2;   // -N/2〜N/2 に折り返す(一周つながる)
   const idx = (p) => ((Math.round(p) % N) + N) % N;
+  // スマホでは間隔を詰めて、左右のパネルがはっきり見えるようにする
   const measure = () => {
     W = panels[0].offsetWidth;
-    R = (W + Math.max(14, W * 0.08)) / (2 * Math.sin((STEP / 2) * Math.PI / 180));
+    GAP = W * (innerWidth < 700 ? 0.78 : 1.08);
+    R = GAP / (2 * Math.sin((STEP / 2) * Math.PI / 180));
   };
 
   const layout = () => {
@@ -85,8 +87,9 @@ function carousel() {
       const d = wrap(i - pos), a = Math.abs(d), p = panels[i];
       if (a > 4.2) { if (p.style.visibility !== 'hidden') p.style.visibility = 'hidden'; continue; }
       p.style.visibility = 'visible';
-      p.style.transform = `translate(-50%, -50%) translateZ(${-R}px) rotateY(${d * STEP}deg) translateZ(${R}px)`;
-      p.style.filter = a < 0.02 ? '' : `brightness(${Math.max(0.28, 1 - a * 0.28).toFixed(3)})`;
+      // 遠近はパネルごとに持たせる(Safari は、立体の入れ子と暗くする効果を重ねると、パネルが消えることがある)
+      p.style.transform = `translate(-50%, -50%) perspective(1500px) translateZ(${-R}px) rotateY(${d * STEP}deg) translateZ(${R}px)`;
+      p.style.setProperty('--shade', Math.min(0.62, a * 0.24).toFixed(3));
       p.style.zIndex = String(100 - Math.round(a * 10));
     }
   };
@@ -114,10 +117,11 @@ function carousel() {
   const playFront = (i) => {
     for (const p of panels) if (p.dataset.i != i) { const v = $('video', p); if (v) { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } }
     const p = panels[i]; if (!p?.dataset.preview || calm || $('video', p)) return;
+    const face = $('.face', p);
     const v = Object.assign(document.createElement('video'), { src: p.dataset.preview, muted: true, loop: true, playsInline: true, autoplay: true, preload: 'auto' });
     v.setAttribute('aria-hidden', 'true'); v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
     v.addEventListener('playing', () => v.classList.add('on'), { once: true });
-    p.append(v); v.play().catch(() => {});
+    face.append(v); v.play().catch(() => {});
   };
 
   // ばねで target に寄せる
@@ -154,9 +158,9 @@ function carousel() {
     }
     if (!dragging) return;
     if (Math.abs(dx) > 5) moved = true;
-    pos = spos - dx / (W * 1.05);
+    pos = spos - dx / GAP;
     const now = performance.now(), dt = Math.max(1, now - lt);
-    vel = vel * 0.6 + (-(e.clientX - lx) / (W * 1.05) / dt * 16) * 0.4;
+    vel = vel * 0.6 + (-(e.clientX - lx) / GAP / dt * 16) * 0.4;
     lx = e.clientX; lt = now;
     kick();
   });
