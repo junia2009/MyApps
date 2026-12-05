@@ -38,6 +38,24 @@ export const APPS = [
     points: ['3D の島で、資源を集めて開拓', '5種類のルールと強さを選べる CPU', '合言葉ひとつで友達とオンライン対戦'],
   },
   {
+    id: 'sc_study_wars', name: 'SC STUDY WARS', cat: 'game', updated: '2026-11', orient: 'landscape',
+    desc: '情シス見習いが相棒 AI と、経理部を詐欺から1週間守り抜くドット絵の横スクロールアクション。',
+    url: GH + 'sc_study_wars/', tags: ['Canvas', 'PWA'],
+    color: '#4f8cff',
+    ask: '詐欺メールから会社を守る？',
+    catch: '障害報告書は、書きたくない。',
+    points: ['ドット絵の横スクロールアクション', '詐欺を「確かめる習慣」が身につく', '相棒 AI ガードがお手本を見せる'],
+  },
+  {
+    id: '3D_party_game', name: 'ドングリンピック', cat: 'game', updated: '2026-11',
+    desc: '森の動物たちが28の競技とすごろく大会でどんぐりを競う、オンライン対戦もできる 3D パーティゲーム。',
+    url: GH + '3D_party_game/', tags: ['Three.js', 'Cloudflare', 'PWA'],
+    color: '#f59e0b',
+    ask: '森のどんぐり大会に出る？',
+    catch: '森のなかまの、どんぐり大会。',
+    points: ['個性の違う7匹の動物たち', '28の競技と、すごろく大会', 'あいことばで友達とオンライン対戦'],
+  },
+  {
     id: 'hover-dodge', name: 'HOVER DODGE', cat: 'game', updated: '2026-10', orient: 'landscape',
     desc: 'ホバー操作で障害物をかわし続けるアクションゲーム。',
     url: GH + 'hover-dodge/', tags: ['Three.js', 'PWA'],
@@ -215,6 +233,24 @@ export const APPS = [
 
   // ---- 暮らし・便利 ----
   {
+    id: 'AI_partner', name: 'AIパラス', cat: 'life', updated: '2026-11',
+    desc: '声で話しかける専属 AI アシスタント。予定・メール・地図・タイマー・やることまで手伝う(Anthropic の API キーを入れて使う)。',
+    url: GH + 'AI_partner/', tags: ['Claude API', 'Cloudflare', 'PWA'],
+    color: '#8b9cff',
+    ask: '相棒に話しかける？',
+    catch: '話しかければ、相棒が動く。',
+    points: ['声で話して、声で答える', '予定・メール・地図も手伝う', '好みを覚えて、先回りする'],
+  },
+  {
+    id: 'My_Work_Station', name: 'Work Station', cat: 'life', updated: '2026-11',
+    desc: '仕事のツールと資料をまとめた作業台。日付計算・差分比較・正規表現・メモと、学習テキスト21冊・コマンド辞典。',
+    url: GH + 'My_Work_Station/', tags: ['JS', 'Three.js', 'PWA'],
+    color: '#22d3ee',
+    ask: '作業台をひらく？',
+    catch: '道具も資料も、ひとつの作業台に。',
+    points: ['日付計算・差分比較・メモ', '学習テキスト21冊とコマンド辞典', 'ツールも資料も、まとめて検索'],
+  },
+  {
     id: 'smart_home_db', name: 'リビング環境ダッシュボード', cat: 'life', updated: '2026-10',
     desc: 'SwitchBot Hub 2 の温度・湿度・照度を15分ごとに記録して、グラフで見られる。',
     url: GH + 'smart_home_db/', tags: ['SwitchBot', 'GitHub Actions', 'PWA'],
@@ -326,6 +362,15 @@ export const APPS = [
   },
 
   // ---- セキュリティ・CTF ----
+  {
+    id: 'My_CTF_portal', name: 'CTF Portal', cat: 'sec', updated: '2026-11',
+    desc: '問題の文字列を貼るだけで正体を推理し、88種類の変換やファイル解析まで使える CTF のツールポータル。',
+    url: GH + 'My_CTF_portal/', tags: ['JS', 'Three.js', 'PWA'],
+    color: '#22d3ee',
+    ask: 'CTF の問題を解く？',
+    catch: '貼るだけで、正体を見抜く。',
+    points: ['貼った文字列の正体を推理', '88種類の変換とファイル解析', 'すべてブラウザの中で処理'],
+  },
   {
     id: 'log_hunter', name: 'CTF ログハンター', cat: 'sec', updated: '2026-02',
     desc: 'ログファイルから怪しい箇所やフラグを抜き出す。',
