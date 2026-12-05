@@ -14,12 +14,12 @@
 //   points   特長3つ(CM で1つずつ出す)
 
 export const CATEGORIES = [
-  { id: 'game', label: 'ゲーム', icon: '🎮' },
-  { id: 'calm', label: '癒し・鑑賞', icon: '🌊' },
-  { id: 'make', label: 'つくる', icon: '🎨' },
-  { id: 'life', label: '暮らし・便利', icon: '🏠' },
-  { id: 'learn', label: '学び', icon: '📚' },
-  { id: 'sec', label: 'セキュリティ・CTF', icon: '🔐' },
+  { id: 'game', label: 'ゲーム', icon: '🎮', en: 'GAME', color: '#ff6b3d' },
+  { id: 'calm', label: '癒し・鑑賞', icon: '🌊', en: 'CALM', color: '#38bdf8' },
+  { id: 'make', label: 'つくる', icon: '🎨', en: 'MAKE', color: '#f472b6' },
+  { id: 'life', label: '暮らし・便利', icon: '🏠', en: 'LIFE', color: '#a3e635' },
+  { id: 'learn', label: '学び', icon: '📚', en: 'LEARN', color: '#facc15' },
+  { id: 'sec', label: 'セキュリティ・CTF', icon: '🔐', en: 'SECURITY', color: '#a78bfa' },
 ];
 
 const GH = 'https://junia2009.github.io/';

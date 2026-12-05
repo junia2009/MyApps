@@ -15,7 +15,8 @@ const io = new IntersectionObserver((ents) => {
   for (const e of ents) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
 }, { rootMargin: '0px 0px -8% 0px' });
 function watchReveal() {
-  $$('.grid').forEach((g) => $$('.card:not(.in)', g).forEach((c, i) => { c.style.setProperty('--d', i % 4); io.observe(c); }));
+  $$('.grid').forEach((g) => $$('.card:not(.in)', g).forEach((c) => { c.style.setProperty('--d', 0); io.observe(c); }));
+  $$('.gallery').forEach((g) => $$('.tile:not(.in)', g).forEach((c, i) => { c.style.setProperty('--d', i % 4); io.observe(c); }));
   $$('.reveal:not(.in)').forEach((el) => io.observe(el));
   // 速くスクロールすると、画面を一瞬で通り過ぎた段に合図が来ないことがある。
   // 止まったところで、画面より上にあるものは全部出しておく
@@ -23,7 +24,7 @@ function watchReveal() {
   addEventListener('scroll', () => {
     clearTimeout(timer);
     timer = setTimeout(() => {
-      for (const el of $$('.card:not(.in), .reveal:not(.in)')) {
+      for (const el of $$('.card:not(.in), .tile:not(.in), .reveal:not(.in)')) {
         if (el.getBoundingClientRect().top < innerHeight) { el.classList.add('in'); io.unobserve(el); }
       }
     }, 120);
@@ -39,7 +40,7 @@ function askRotate() {
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   let n = 0;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const show = (app) => { q.href = `apps/${app.id}/`; q.style.setProperty('--c', app.color ?? '#f5c451'); };
+  const show = (app) => { q.href = `apps/${app.id}/`; q.style.setProperty('--c', app.color ?? '#ff6b3d'); };
   (async () => {
     await sleep(3200);
     for (;;) {
@@ -56,19 +57,19 @@ function askRotate() {
   })();
 }
 
-// ---- カードを指先に向けて少し傾ける(マウスのある端末だけ) ----
-function tilt() {
-  if (!finePointer || calm) return;
-  document.addEventListener('pointermove', (e) => {
-    const card = e.target.closest('.card'); if (!card) return;
-    const r = card.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-    card.style.setProperty('--ry', `${x * 10}deg`); card.style.setProperty('--rx', `${-y * 10}deg`);
-  });
-  document.addEventListener('pointerout', (e) => {
-    const card = e.target.closest('.card');
-    if (card && !card.contains(e.relatedTarget)) { card.style.setProperty('--rx', '0deg'); card.style.setProperty('--ry', '0deg'); }
-  });
+// ---- 見出し帯: 少しスクロールしたら、地の色を敷く ----
+function headBar() {
+  const h = $('.site-head'); if (!h) return;
+  const on = () => h.classList.toggle('solid', scrollY > 40);
+  addEventListener('scroll', on, { passive: true }); on();
+}
+
+// ---- 本数を 00 から数え上げる ----
+function countUp() {
+  const el = $('[data-count]'); if (!el || calm) return;
+  const to = +el.dataset.count; const t0 = performance.now();
+  const step = (t) => { const k = Math.min(1, (t - t0) / 1200); el.textContent = String(Math.round(to * (1 - (1 - k) ** 3))).padStart(2, '0'); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
 }
 
 // ---- 試し見: カードの写真の上で、実物の動きを流す ----
@@ -83,8 +84,8 @@ function previews() {
   };
   const stop = (card) => { const v = $('.thumb video', card); if (v) { v.pause(); card.classList.remove('playing'); } };
   if (finePointer) {
-    document.addEventListener('pointerover', (e) => { const c = e.target.closest('.card'); if (c && !c.contains(e.relatedTarget)) start(c); });
-    document.addEventListener('pointerout', (e) => { const c = e.target.closest('.card'); if (c && !c.contains(e.relatedTarget)) stop(c); });
+    document.addEventListener('pointerover', (e) => { const c = e.target.closest('.card, .tile'); if (c && !c.contains(e.relatedTarget)) start(c); });
+    document.addEventListener('pointerout', (e) => { const c = e.target.closest('.card, .tile'); if (c && !c.contains(e.relatedTarget)) stop(c); });
     return;
   }
   const live = new Set();
@@ -135,8 +136,8 @@ function filters() {
     }
     $$('.chip').forEach((c) => c.setAttribute('aria-selected', String(c.dataset.cat === state.cat)));
     $('#empty').hidden = n > 0;
-    const label = state.cat === 'all' ? 'すべて' : catOf(state.cat).label;
-    $('#result').textContent = `${label}: ${n} 本${state.q ? `(「${state.q}」で絞り込み)` : ''}`;
+    $('#result').innerHTML = `<b>${n}</b> APPS`;
+    $('#result').setAttribute('aria-label', `${state.cat === 'all' ? 'すべて' : catOf(state.cat).label}: ${n} 本`);
   };
   const go = () => (document.startViewTransition && !calm ? document.startViewTransition(apply) : apply());
   $('.chips').addEventListener('click', (e) => { const b = e.target.closest('[data-cat]'); if (!b) return; state.cat = b.dataset.cat; go(); });
@@ -187,7 +188,8 @@ document.addEventListener('click', (e) => {
 
 watchReveal();
 askRotate();
-tilt();
+headBar();
+countUp();
 previews();
 autoplayVideos();
 ripples();
