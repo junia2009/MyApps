@@ -54,7 +54,7 @@ function marksHtml(app, { media = {}, now } = {}) {
 export function tileHtml(app, { root = '', media = {}, now, n } = {}) {
   const page = `${root}apps/${app.id}/`;
   const preview = media[app.id] ? ` data-preview="${root}media/${app.id}/preview.mp4"` : '';
-  return `<li class="tile" data-id="${app.id}" data-cat="${app.cat}" style="--c:${app.color ?? '#ff6b3d'};--k:${catOf(app.cat).color}">
+  return `<li class="tile" data-id="${app.id}" data-cat="${app.cat}" style="--c:${app.color ?? '#ff9475'};--k:${catOf(app.cat).color}">
   <a class="thumb" href="${page}"${preview} aria-label="${esc(app.name)} の紹介ページ">
     <img src="${root}thumbs/${app.id}.webp" alt="" loading="lazy" width="480" height="640">
     <span class="marks">${marksHtml(app, { media, now })}</span>
@@ -68,7 +68,7 @@ export function rowHtml(app, { root = '', media = {}, now, n } = {}) {
   const c = catOf(app.cat);
   const page = `${root}apps/${app.id}/`;
   const preview = media[app.id] ? ` data-preview="${root}media/${app.id}/preview.mp4"` : '';
-  return `<li class="card" data-id="${app.id}" data-cat="${app.cat}" style="--c:${app.color ?? '#ff6b3d'};--k:${c.color}">
+  return `<li class="card" data-id="${app.id}" data-cat="${app.cat}" style="--c:${app.color ?? '#ff9475'};--k:${c.color}">
   <span class="row-n" aria-hidden="true">${n ?? ''}</span>
   <div class="body">
     <h3><a href="${page}">${esc(app.name)}</a></h3>

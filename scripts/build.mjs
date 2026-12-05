@@ -19,7 +19,7 @@ const hasCm = (id) => has(`media/${id}/cm.mp4`);
 const ogOf = (id) => (has(`media/${id}/og.jpg`) ? `media/${id}/og.jpg` : `thumbs/${id}.webp`);
 const json = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 const ver = Date.now().toString(36);
-const BG = '#121011'; // 地の色(theme-color・マニフェストと揃える) // CSS・JS の古いキャッシュを掴まないように
+const BG = '#16607a'; // 地の色(theme-color・マニフェストと揃える)
 
 const APP_CATEGORY = { game: 'GameApplication', calm: 'EntertainmentApplication', make: 'DesignApplication', life: 'LifestyleApplication', learn: 'EducationalApplication', sec: 'SecurityApplication' };
 
@@ -33,7 +33,8 @@ function head({ title, desc, url, image, root, extra = '' }) {
 <meta name="theme-color" content="${BG}">
 <meta name="author" content="${SITE.author}">
 ${SITE.googleVerification ? `<meta name="google-site-verification" content="${SITE.googleVerification}">` : ''}
-<link rel="icon" href="${root}icon.svg" type="image/svg+xml">
+<link rel="icon" href="${root}icons/favicon-48.png" type="image/png" sizes="48x48">
+<link rel="icon" href="${root}icons/icon-192.png" type="image/png" sizes="192x192">
 <link rel="manifest" href="${root}manifest.webmanifest">
 <link rel="apple-touch-icon" href="${root}icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -63,12 +64,12 @@ const footer = (root) => `<footer class="foot">
   </div>
 </footer>`;
 
-// 背景: ほのかな光と、フィルムの粒子
-const backdrop = `<div class="glow" aria-hidden="true"></div><div class="grain" aria-hidden="true"></div>`;
+// 背景: あたたかい深海。水面から差す光の筋と、ゆっくり昇る泡
+const backdrop = `<div class="sea" aria-hidden="true"><i class="rays r1"></i><i class="rays r2"></i><span class="bubbles"><i style="--x:43%;--s:7px;--t:26s;--d:-20s"></i><i style="--x:8%;--s:6px;--t:17s;--d:-11s"></i><i style="--x:76%;--s:5px;--t:30s;--d:-6s"></i><i style="--x:6%;--s:6px;--t:27s;--d:-13s"></i><i style="--x:10%;--s:8px;--t:16s;--d:-17s"></i><i style="--x:56%;--s:5px;--t:17s;--d:-30s"></i><i style="--x:30%;--s:15px;--t:15s;--d:-18s"></i><i style="--x:76%;--s:11px;--t:15s;--d:-7s"></i><i style="--x:7%;--s:13px;--t:18s;--d:-9s"></i><i style="--x:55%;--s:7px;--t:17s;--d:-18s"></i><i style="--x:41%;--s:13px;--t:19s;--d:-3s"></i><i style="--x:76%;--s:14px;--t:20s;--d:-11s"></i><i style="--x:14%;--s:13px;--t:16s;--d:-18s"></i><i style="--x:9%;--s:14px;--t:20s;--d:-15s"></i><i style="--x:89%;--s:13px;--t:27s;--d:-24s"></i><i style="--x:42%;--s:12px;--t:28s;--d:-11s"></i></span></div>`;
 
 // どのページにも出る細い見出し帯
 const siteHead = (root) => `<header class="site-head">
-  <a class="logo" href="${root}" aria-label="${esc(SITE.name)} のトップへ">${esc(SITE.en)}</a>
+  <a class="logo" href="${root}" aria-label="${esc(SITE.name)} のトップへ"><img src="${root}icons/icon-192.png" alt="" width="34" height="34">${esc(SITE.en)}</a>
   <nav class="head-nav">
     <a href="${root}#list">INDEX</a>
     <a href="${SITE.github}" rel="noopener">GITHUB</a>
@@ -84,7 +85,7 @@ const secHead = (en, ja, id) => `<div class="sec-head reveal"><p class="sec-en">
 // カルーセルの正面にあるアプリの情報。main.js が data-sel の中身を差し替える
 function selHtml(app, n, total) {
   const c = catOf(app.cat);
-  return `<div class="sel" id="sel" style="--c:${app.color ?? '#ff6b3d'};--k:${c.color}">
+  return `<div class="sel" id="sel" style="--c:${app.color ?? '#ff9475'};--k:${c.color}">
       <div class="sel-no"><span class="sel-cat-en" data-sel="catEn">${c.en}</span><span class="sel-num" data-sel="num">${n}</span></div>
       <div class="sel-main" aria-live="polite">
         <p class="sel-cat"><span data-sel="cat">${esc(c.label)}</span></p>
@@ -133,11 +134,11 @@ ${head({ title: `${SITE.name} ― ブラウザで動く個人開発アプリ ${n
 ${backdrop}
 ${siteHead('')}
 
-<section class="hero" aria-labelledby="site-title" style="--c:${(list[start].color) ?? '#ff6b3d'}">
+<section class="hero" aria-labelledby="site-title" style="--c:${(list[start].color) ?? '#ff9475'}">
   <p class="hero-logo" aria-hidden="true"><span>URIBOU</span> <span>STUDIO</span></p>
   <div class="stage" id="stage" role="group" aria-roledescription="カルーセル" aria-label="アプリを選ぶ(左右の矢印キーかドラッグで回せます)" tabindex="0" data-start="${start}">
     <div class="ring" id="ring">
-${list.map((a, i) => `      <a class="panel" href="apps/${a.id}/" data-i="${i}" data-id="${a.id}"${media[a.id] ? ` data-preview="media/${a.id}/preview.mp4"` : ''} tabindex="-1" style="--c:${a.color ?? '#ff6b3d'}"><img src="thumbs/${a.id}.webp" alt="${esc(a.name)}" width="480" height="640" loading="${Math.abs(i - start) < 4 || Math.abs(i - start) > n - 4 ? 'eager' : 'lazy'}" draggable="false"></a>`).join('\n')}
+${list.map((a, i) => `      <a class="panel" href="apps/${a.id}/" data-i="${i}" data-id="${a.id}"${media[a.id] ? ` data-preview="media/${a.id}/preview.mp4"` : ''} tabindex="-1" style="--c:${a.color ?? '#ff9475'}"><img src="thumbs/${a.id}.webp" alt="${esc(a.name)}" width="480" height="640" loading="${Math.abs(i - start) < 4 || Math.abs(i - start) > n - 4 ? 'eager' : 'lazy'}" draggable="false"></a>`).join('\n')}
     </div>
   </div>
   <div class="wrap hero-info">
@@ -147,7 +148,7 @@ ${list.map((a, i) => `      <a class="panel" href="apps/${a.id}/" data-i="${i}" 
   </div>
   <div class="wrap hero-intro">
     <h1 class="title" id="site-title">${esc(SITE.name)}</h1>
-    <p class="ask">今日は、<a class="ask-q" href="apps/${f.id}/" style="--c:${f.color ?? '#ff6b3d'}">${esc(f.ask)}</a></p>
+    <p class="ask">今日は、<a class="ask-q" href="apps/${f.id}/" style="--c:${f.color ?? '#ff9475'}">${esc(f.ask)}</a></p>
     <p class="fan">ファンが楽しむために作った、非公式の作品集です。<a href="#about">くわしく</a></p>
   </div>
   <div class="wrap hero-fallback">
@@ -160,7 +161,7 @@ ${list.map((a) => tileHtml(a, { media, n: no[a.id] })).join('\n')}
 <div class="marquee" aria-hidden="true"><div class="marquee-in">${tickerHtml}${tickerHtml}${tickerHtml}${tickerHtml}</div></div>
 
 <main class="wrap">
-  <section class="featured" aria-labelledby="pick-h" style="--c:${f.color ?? '#ff6b3d'}">
+  <section class="featured" aria-labelledby="pick-h" style="--c:${f.color ?? '#ff9475'}">
     ${secHead('PICK UP', 'イチオシ', 'pick-h')}
     <div class="feat reveal">
       <div class="feat-media">${fVideo}</div>
@@ -259,7 +260,7 @@ function appPage(app) {
 ${head({ title, desc, url, image: ogOf(app.id), root,
   extra: `<script type="application/ld+json">${json(ld)}</script>\n<script type="module" src="${root}main.js?v=${ver}"></script>` })}
 </head>
-<body class="detail" style="--c:${app.color ?? '#ff6b3d'};--k:${c.color}">
+<body class="detail" style="--c:${app.color ?? '#ff9475'};--k:${c.color}">
 ${backdrop}
 ${siteHead(root)}
 <nav class="crumbs wrap" aria-label="パンくず">
@@ -344,7 +345,6 @@ writeFileSync(join(ROOT, 'manifest.webmanifest'), JSON.stringify({
     { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
     { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
     { src: 'icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-    { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' },
   ],
 }, null, 2) + '\n');
 
@@ -353,7 +353,7 @@ writeFileSync(join(ROOT, 'manifest.webmanifest'), JSON.stringify({
 // CM 動画(合計で数十 MB)は保存しない ── 毎回ネットワークから流す。
 // キャッシュ名に書き出した時刻を入れるので、書き出し直すたびに入れ替わる。
 const precache = [
-  './', 'style.css', 'main.js', 'site.js', 'apps.js', 'analytics.js', 'icon.svg', 'manifest.webmanifest',
+  './', 'style.css', 'main.js', 'site.js', 'apps.js', 'analytics.js', 'manifest.webmanifest', 'icons/favicon-48.png',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   ...readdirSync(join(ROOT, 'thumbs')).filter((f) => f.endsWith('.webp')).map((f) => `thumbs/${f}`),
   ...APPS.map((a) => `apps/${a.id}/`),
