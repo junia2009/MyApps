@@ -111,7 +111,7 @@ function indexPage() {
   const list = sortedApps();
   const no = Object.fromEntries(list.map((a, i) => [a.id, num(i)]));
   const f = APPS.find((a) => a.id === FEATURED);
-  const start = Math.max(0, list.indexOf(f)); // カルーセルは、イチオシを正面にして始める
+  const start = 0; // カルーセルは、通し番号 01 を正面にして始める
   const fArticle = SITE.articles[f.id];
   const fVideo = hasCm(f.id)
     ? `<video class="feat-video" src="media/${f.id}/cm.mp4" poster="media/${f.id}/poster.jpg" muted loop playsinline preload="none" data-autoplay aria-label="${esc(f.name)} の紹介動画"></video>`
