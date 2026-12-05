@@ -40,7 +40,7 @@ function askRotate() {
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   let n = 0;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const show = (app) => { q.href = `apps/${app.id}/`; q.style.setProperty('--c', app.color ?? '#ff6b3d'); };
+  const show = (app) => { q.href = `apps/${app.id}/`; q.style.setProperty('--c', app.color ?? '#ff9475'); };
   (async () => {
     await sleep(3200);
     for (;;) {
@@ -99,8 +99,8 @@ function carousel() {
     const app = list[i]; if (!app) return;
     const c = catOf(app.cat);
     panels.forEach((p, j) => { p.classList.toggle('front', j === i); p.tabIndex = j === i ? 0 : -1; });
-    hero.style.setProperty('--c', app.color ?? '#ff6b3d');
-    sel.style.setProperty('--c', app.color ?? '#ff6b3d'); sel.style.setProperty('--k', c.color);
+    hero.style.setProperty('--c', app.color ?? '#ff9475');
+    sel.style.setProperty('--c', app.color ?? '#ff9475'); sel.style.setProperty('--k', c.color);
     sel.classList.remove('swap'); void sel.offsetWidth; sel.classList.add('swap');
     fill('catEn', c.en); fill('num', num(i)); fill('cur', num(i)); fill('cat', c.label);
     fill('title', app.name); fill('catch', app.catch ?? ''); fill('desc', app.desc);

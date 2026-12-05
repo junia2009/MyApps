@@ -1,5 +1,5 @@
 // scripts/build.mjs が書き出す。手で編集しない
-const CACHE = 'myapps-mxad8sg8';
+const CACHE = 'myapps-mxadlso0';
 const PRECACHE = [
   "./",
   "style.css",
@@ -7,8 +7,8 @@ const PRECACHE = [
   "site.js",
   "apps.js",
   "analytics.js",
-  "icon.svg",
   "manifest.webmanifest",
+  "icons/favicon-48.png",
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/apple-touch-icon.png",
