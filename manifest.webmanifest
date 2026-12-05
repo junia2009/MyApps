@@ -1,13 +1,13 @@
 {
-  "name": "junia lab",
-  "short_name": "junia lab",
+  "name": "うりぼうスタジオ",
+  "short_name": "うりぼうスタジオ",
   "lang": "ja",
   "description": "junia2009 が作った、ブラウザで動くアプリ 38 本の一覧",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0b1020",
-  "theme_color": "#0b1020",
+  "background_color": "#121011",
+  "theme_color": "#121011",
   "icons": [
     {
       "src": "icons/icon-192.png",

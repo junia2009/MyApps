@@ -10,7 +10,7 @@ import { writeFileSync, mkdirSync, existsSync, readFileSync, rmSync, readdirSync
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { APPS, CATEGORIES, FEATURED, repoUrl } from '../apps.js';
-import { SITE, esc, catOf, verb, isGame, cardHtml, sortedApps } from '../site.js';
+import { SITE, esc, catOf, verb, isGame, tileHtml, rowHtml, num, sortedApps } from '../site.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const has = (p) => existsSync(join(ROOT, p));
@@ -18,7 +18,8 @@ const media = Object.fromEntries(APPS.map((a) => [a.id, has(`media/${a.id}/previ
 const hasCm = (id) => has(`media/${id}/cm.mp4`);
 const ogOf = (id) => (has(`media/${id}/og.jpg`) ? `media/${id}/og.jpg` : `thumbs/${id}.webp`);
 const json = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
-const ver = Date.now().toString(36); // CSS・JS の古いキャッシュを掴まないように
+const ver = Date.now().toString(36);
+const BG = '#121011'; // 地の色(theme-color・マニフェストと揃える) // CSS・JS の古いキャッシュを掴まないように
 
 const APP_CATEGORY = { game: 'GameApplication', calm: 'EntertainmentApplication', make: 'DesignApplication', life: 'LifestyleApplication', learn: 'EducationalApplication', sec: 'SecurityApplication' };
 
@@ -28,7 +29,7 @@ function head({ title, desc, url, image, root, extra = '' }) {
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${url}">
-<meta name="theme-color" content="#0b1020">
+<meta name="theme-color" content="${BG}">
 <meta name="author" content="${SITE.author}">
 ${SITE.googleVerification ? `<meta name="google-site-verification" content="${SITE.googleVerification}">` : ''}
 <link rel="icon" href="${root}icon.svg" type="image/svg+xml">
@@ -36,7 +37,7 @@ ${SITE.googleVerification ? `<meta name="google-site-verification" content="${SI
 <link rel="apple-touch-icon" href="${root}icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="junia lab">
+<meta name="apple-mobile-web-app-title" content="${esc(SITE.name)}">
 <meta property="og:site_name" content="${esc(SITE.name)}">
 <meta property="og:locale" content="ja_JP">
 <meta property="og:type" content="website">
@@ -47,95 +48,124 @@ ${SITE.googleVerification ? `<meta name="google-site-verification" content="${SI
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Dela+Gothic+One&family=Space+Mono:wght@400;700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap">
 <link rel="stylesheet" href="${root}style.css?v=${ver}">
 ${extra}`;
 }
 
 const footer = (root) => `<footer class="foot">
   <div class="wrap">
+    <p class="foot-logo">${esc(SITE.en)}</p>
     <p>© ${SITE.author} ・ このページも GitHub Pages で公開しています(<a href="https://github.com/junia2009/MyApps" rel="noopener">ソース</a>)</p>
     <p class="note">ここにあるのは個人のファン作品・非公式の作品で、本家・原作の権利者や公式とは関係ありません。</p>
     <p class="note">匿名のアクセス数だけを <a href="https://www.goatcounter.com/" rel="noopener">GoatCounter</a> で数えています(Cookie なし)。</p>
   </div>
 </footer>`;
 
-const sky = `<div class="sky" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i></div>`;
+// 背景: ほのかな光と、フィルムの粒子
+const backdrop = `<div class="glow" aria-hidden="true"></div><div class="grain" aria-hidden="true"></div>`;
+
+// どのページにも出る細い見出し帯
+const siteHead = (root) => `<header class="site-head">
+  <a class="logo" href="${root}" aria-label="${esc(SITE.name)} のトップへ">${esc(SITE.en)}</a>
+  <nav class="head-nav">
+    <a href="${root}#list">INDEX</a>
+    <a href="${SITE.github}" rel="noopener">GITHUB</a>
+    ${SITE.qiita ? `<a href="${SITE.qiita}" rel="noopener">QIITA</a>` : ''}
+    <button class="install" type="button" data-install hidden>＋ ホーム画面に追加</button>
+  </nav>
+</header>`;
+
+// 見出し(英字の小見出し + 日本語の大見出し)
+const secHead = (en, ja, id) => `<div class="sec-head reveal"><p class="sec-en">${en}</p><h2${id ? ` id="${id}"` : ''}>${ja}</h2></div>`;
 
 // ---------------- トップ ----------------
 function indexPage() {
   const list = sortedApps();
+  const no = Object.fromEntries(list.map((a, i) => [a.id, num(i)]));
   const f = APPS.find((a) => a.id === FEATURED);
   const fArticle = SITE.articles[f.id];
   const fVideo = hasCm(f.id)
     ? `<video class="feat-video" src="media/${f.id}/cm.mp4" poster="media/${f.id}/poster.jpg" muted loop playsinline preload="none" data-autoplay aria-label="${esc(f.name)} の紹介動画"></video>`
     : `<img src="thumbs/${f.id}.webp" alt="${esc(f.name)} の画面" width="480" height="640">`;
   const ld = [
-    { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.name, url: SITE.base, inLanguage: 'ja', author: { '@type': 'Person', name: SITE.author, url: SITE.github } },
+    { '@context': 'https://schema.org', '@type': 'WebSite', name: SITE.name, alternateName: SITE.en, url: SITE.base, inLanguage: 'ja', author: { '@type': 'Person', name: SITE.author, url: SITE.github } },
     { '@context': 'https://schema.org', '@type': 'ItemList', name: 'アプリ一覧', numberOfItems: list.length,
       itemListElement: list.map((a, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE.base}apps/${a.id}/`, name: a.name })) },
   ];
-  const desc = `${SITE.author} が作った、ブラウザで動く個人開発アプリ ${APPS.length} 本の一覧。ゲーム・癒し・ものづくり・暮らしの便利ツール・CTF 向けツールまで、インストールなしでスマホからそのまま使えます。`;
+  const n = APPS.length;
+  const desc = `${SITE.name}(${SITE.author})が作った、ブラウザで動く個人開発アプリ ${n} 本の一覧。ゲーム・癒し・ものづくり・暮らしの便利ツール・CTF 向けツールまで、インストールなしでスマホからそのまま使えます。`;
+  const ticker = [`${n} BROWSER APPS`, 'NO INSTALL', 'PLAY ON PHONE &amp; PC', 'FREE', `MADE BY ${SITE.author.toUpperCase()}`];
+  const tickerHtml = ticker.map((t) => `<span>${t}</span><i>★</i>`).join('');
   return `<!doctype html>
 <html lang="ja">
 <head>
-${head({ title: `${SITE.name} ― ブラウザで動く個人開発アプリ ${APPS.length} 本`, desc, url: SITE.base, image: 'og.png', root: '',
+${head({ title: `${SITE.name} ― ブラウザで動く個人開発アプリ ${n} 本`, desc, url: SITE.base, image: 'og.png', root: '',
   extra: `<script type="application/ld+json">${json(ld)}</script>\n<script type="module" src="main.js?v=${ver}"></script>` })}
 </head>
 <body class="top">
-${sky}
-<header class="hero">
+${backdrop}
+${siteHead('')}
+
+<section class="hero" aria-labelledby="site-title">
   <div class="wrap">
-    <p class="eyebrow">${SITE.author} の個人開発</p>
-    <h1 class="title" aria-label="junia lab">${[...'junia lab'].map((ch, i) => `<span style="--i:${i}" aria-hidden="true">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('')}</h1>
-    <p class="ask">今日は、<a class="ask-q" href="apps/${f.id}/" style="--c:${f.color ?? '#f5c451'}">${esc(f.ask)}</a></p>
-    <p class="lead">深海でオセロ、宇宙でソリティア、夜空に花火。<br>ぜんぶ、タップひとつで始まります。</p>
-    <p class="fan">🎈 ファンが楽しむために作った、非公式の作品集です。<a href="#about">くわしく</a></p>
-    <nav class="links">
-      <a href="${SITE.github}" rel="noopener">GitHub</a>
-      ${SITE.qiita ? `<a href="${SITE.qiita}" rel="noopener">Qiita</a>` : ''}
-      <a href="#list" class="go">一覧へ ↓</a>
-      <button class="install" type="button" data-install hidden>📲 ホーム画面に追加</button>
-    </nav>
+    <p class="hero-en" aria-hidden="true">${[...SITE.en].map((ch, i) => `<span style="--i:${i}">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('')}</p>
+    <h1 class="title" id="site-title">${esc(SITE.name)}</h1>
+    <p class="hero-sub"><span>ブラウザで動く個人開発アプリ <b data-count="${n}">${n}</b> 本</span><i>•</i><span>インストール不要</span><i>•</i><span>スマホ・PC対応</span></p>
+    <p class="ask">今日は、<a class="ask-q" href="apps/${f.id}/" style="--c:${f.color ?? '#ff6b3d'}">${esc(f.ask)}</a></p>
+    <p class="fan">ファンが楽しむために作った、非公式の作品集です。<a href="#about">くわしく</a></p>
   </div>
-</header>
+  <div class="wrap">
+    <ul class="gallery" aria-label="アプリの画面">
+${list.map((a) => tileHtml(a, { media, n: no[a.id] })).join('\n')}
+    </ul>
+  </div>
+</section>
+
+<div class="marquee" aria-hidden="true"><div class="marquee-in">${tickerHtml}${tickerHtml}${tickerHtml}${tickerHtml}</div></div>
 
 <main class="wrap">
-  <section class="featured reveal" aria-label="イチオシ" style="--c:${f.color ?? '#f5c451'}">
-    <div class="feat-media">${fVideo}</div>
-    <div class="feat-text">
-      <span class="badge">イチオシ</span>
-      <h2>${esc(f.name)}</h2>
-      <p class="catch">${esc(f.catch ?? '')}</p>
-      <p>${esc(f.desc)}</p>
-      <div class="actions">
-        <a class="btn big shine" href="${f.url}" data-open="${f.id}" rel="noopener">▶ ${verb(f)}</a>
-        <a class="more" href="apps/${f.id}/">紹介を見る →</a>
-        ${fArticle ? `<a class="more" href="${fArticle}" rel="noopener">作り方の記事(Qiita)</a>` : ''}
+  <section class="featured" aria-labelledby="pick-h" style="--c:${f.color ?? '#ff6b3d'}">
+    ${secHead('PICK UP', 'イチオシ', 'pick-h')}
+    <div class="feat reveal">
+      <div class="feat-media">${fVideo}</div>
+      <div class="feat-text">
+        <p class="feat-n">${no[f.id]} / ${String(n).padStart(2, '0')}</p>
+        <h3>${esc(f.name)}</h3>
+        <p class="catch">${esc(f.catch ?? '')}</p>
+        <p class="feat-desc">${esc(f.desc)}</p>
+        ${f.points ? `<ol class="feat-points">${f.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ol>` : ''}
+        <div class="actions">
+          <a class="btn big" href="${f.url}" data-open="${f.id}" rel="noopener">▶ ${verb(f)}</a>
+          <a class="more" href="apps/${f.id}/">紹介を見る →</a>
+          ${fArticle ? `<a class="more" href="${fArticle}" rel="noopener">作り方の記事(Qiita)</a>` : ''}
+        </div>
       </div>
     </div>
   </section>
 
-  <section id="list" aria-label="アプリ一覧">
+  <section id="list" class="index" aria-labelledby="list-h">
+    ${secHead('INDEX', `全アプリ ${n} 本`, 'list-h')}
     <div class="controls">
       <div class="chips" role="tablist" aria-label="分類">
-        <button class="chip" role="tab" data-cat="all" aria-selected="true">すべて<small>${APPS.length}</small></button>
-        ${CATEGORIES.map((c) => `<button class="chip" role="tab" data-cat="${c.id}" aria-selected="false">${c.icon} ${esc(c.label)}<small>${APPS.filter((a) => a.cat === c.id).length}</small></button>`).join('\n        ')}
+        <button class="chip" role="tab" data-cat="all" aria-selected="true"><i class="dot all"></i>ALL<small>${n}</small></button>
+        ${CATEGORIES.map((c) => `<button class="chip" role="tab" data-cat="${c.id}" aria-selected="false" style="--k:${c.color}"><i class="dot"></i>${esc(c.label)}<small>${APPS.filter((a) => a.cat === c.id).length}</small></button>`).join('\n        ')}
       </div>
       <label class="search">
         <span class="sr-only">アプリを探す</span>
         <input id="q" type="search" placeholder="名前・説明・技術で探す" autocomplete="off">
       </label>
+      <p class="result" id="result" aria-live="polite"><b>${n}</b> APPS</p>
     </div>
-    <p class="result" id="result" aria-live="polite">すべて: ${APPS.length} 本</p>
     <ul class="grid" id="grid">
-${list.map((a) => cardHtml(a, { media })).join('\n')}
+${list.map((a) => rowHtml(a, { media, n: no[a.id] })).join('\n')}
     </ul>
     <p class="empty" id="empty" hidden>見つかりませんでした。別のことばで探してみてください。</p>
   </section>
 
   <section class="about reveal" id="about" aria-labelledby="about-h">
-    <h2 id="about-h">🎈 このサイトについて</h2>
+    <p class="sec-en">ABOUT</p>
+    <h2 id="about-h">このサイトについて</h2>
     <p>ここに並んでいるのは、${esc(SITE.author)} が<strong>楽しむために個人で作ったファン作品</strong>です。</p>
     <ul>
       <li>元になったゲームや作品(本家・原作・公式)がある場合も、その会社・権利者・公式とは<strong>一切関係のない非公式の作品</strong>です。</li>
@@ -152,6 +182,7 @@ ${footer('')}
 }
 
 // ---------------- 個人ページ ----------------
+const no = Object.fromEntries(sortedApps().map((a, i) => [a.id, num(i)]));
 function appPage(app) {
   const c = catOf(app.cat);
   const root = '../../';
@@ -193,11 +224,12 @@ function appPage(app) {
 ${head({ title, desc, url, image: ogOf(app.id), root,
   extra: `<script type="application/ld+json">${json(ld)}</script>\n<script type="module" src="${root}main.js?v=${ver}"></script>` })}
 </head>
-<body class="detail" style="--c:${app.color ?? '#7dd3fc'}">
-${sky}
+<body class="detail" style="--c:${app.color ?? '#ff6b3d'};--k:${c.color}">
+${backdrop}
+${siteHead(root)}
 <nav class="crumbs wrap" aria-label="パンくず">
   <a href="${root}">${esc(SITE.name)}</a> <span>›</span>
-  <a href="${root}#list" data-cat-link="${app.cat}">${c.icon} ${esc(c.label)}</a> <span>›</span>
+  <a href="${root}#list?cat=${app.cat}" data-cat-link="${app.cat}">${esc(c.label)}</a> <span>›</span>
   <span aria-current="page">${esc(app.name)}</span>
 </nav>
 
@@ -205,12 +237,12 @@ ${sky}
   <section class="app-hero">
     <div class="app-media rise">${mediaHtml}</div>
     <div class="app-text">
-      <span class="chip-cat rise" style="--d:1">${c.icon} ${esc(c.label)}</span>
+      <p class="app-n rise" style="--d:1"><span class="pill" style="--k:${c.color}">${esc(c.label)}</span> No.${no[app.id]} / ${String(APPS.length).padStart(2, '0')}</p>
       <h1 class="rise" style="--d:2">${esc(app.name)}</h1>
       ${app.catch ? `<p class="catch rise" style="--d:3">${esc(app.catch)}</p>` : ''}
       <p class="lead rise" style="--d:4">${esc(app.desc)}</p>
       <div class="actions rise" style="--d:5">
-        <a class="btn big shine" href="${app.url}" data-open="${app.id}" rel="noopener">▶ 今すぐ${verb(app)}</a>
+        <a class="btn big" href="${app.url}" data-open="${app.id}" rel="noopener">▶ 今すぐ${verb(app)}</a>
         <a class="more" href="${repoUrl(app)}" rel="noopener">ソースを見る</a>
         <button class="more share" type="button" data-share>共有する</button>
       </div>
@@ -225,23 +257,23 @@ ${sky}
   </section>
 
   ${points.length ? `<section class="points" aria-labelledby="pt-h">
-    <h2 id="pt-h" class="reveal">ここが推し</h2>
+    ${secHead('POINTS', 'ここが推し', 'pt-h')}
     <ol>
-      ${points.map((p, i) => `<li class="reveal" style="--d:${i}"><span class="num">${i + 1}</span><p>${esc(p)}</p></li>`).join('\n      ')}
+      ${points.map((p, i) => `<li class="reveal" style="--d:${i}"><span class="num">${String(i + 1).padStart(2, '0')}</span><p>${esc(p)}</p></li>`).join('\n      ')}
     </ol>
   </section>` : ''}
 
   <section class="tech reveal" aria-labelledby="tech-h">
-    <h2 id="tech-h">使っている技術</h2>
+    <p class="sec-en">TECH</p><h2 id="tech-h">使っている技術</h2>
     <div class="tags big">${app.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join('')}</div>
   </section>
 
   <section class="related" aria-labelledby="rel-h">
-    <h2 id="rel-h" class="reveal">${related.length ? `ほかの「${esc(c.label)}」も` : 'ほかのアプリも'}</h2>
-    <ul class="grid">
-${[...related, ...more].map((a) => cardHtml(a, { root, media })).join('\n')}
+    ${secHead('MORE', related.length ? `ほかの「${esc(c.label)}」も` : 'ほかのアプリも', 'rel-h')}
+    <ul class="gallery">
+${[...related, ...more].map((a) => tileHtml(a, { root, media, n: no[a.id] })).join('\n')}
     </ul>
-    <p class="back reveal"><a class="btn ghost" href="${root}#list">← ${APPS.length} 本の一覧へ</a></p>
+    <p class="back reveal"><a class="btn ghost" href="${root}#list">← 全 ${APPS.length} 本の一覧へ</a></p>
   </section>
 </main>
 ${footer(root)}
@@ -269,10 +301,10 @@ ${APPS.map((a) => `  <url><loc>${SITE.base}apps/${a.id}/</loc><lastmod>${a.updat
 // ---------------- PWA ----------------
 // マニフェスト(ホーム画面に追加したときの名前・色・アイコン)
 writeFileSync(join(ROOT, 'manifest.webmanifest'), JSON.stringify({
-  name: SITE.name, short_name: 'junia lab', lang: 'ja',
+  name: SITE.name, short_name: SITE.name, lang: 'ja',
   description: `${SITE.author} が作った、ブラウザで動くアプリ ${APPS.length} 本の一覧`,
   start_url: './', scope: './', display: 'standalone',
-  background_color: '#0b1020', theme_color: '#0b1020',
+  background_color: BG, theme_color: BG,
   icons: [
     { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
     { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
