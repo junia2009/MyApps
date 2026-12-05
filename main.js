@@ -66,7 +66,7 @@ function carousel() {
   const panels = $$('.panel', ring);
   const list = sortedApps();
   const N = panels.length;
-  const STEP = 24;                 // となりのパネルとの角度(度)
+  const STEP = 28;                 // となりのパネルとの角度(度)
   const AUTO = 6000;               // 動画1周ぶんで次へ
   let pos = +stage.dataset.start || 0;  // 今の位置(小数。0 = 1枚目が正面)
   let target = pos, vel = 0, dragging = false, active = -1, raf = 0, lastTouch = -1e9, timer = 0;
@@ -78,7 +78,7 @@ function carousel() {
   // スマホでは間隔を詰めて、左右のパネルがはっきり見えるようにする
   const measure = () => {
     W = panels[0].offsetWidth;
-    GAP = W * (innerWidth < 700 ? 0.78 : 1.08);
+    GAP = W * (innerWidth < 700 ? 1.02 : 1.1);
     R = GAP / (2 * Math.sin((STEP / 2) * Math.PI / 180));
   };
 
@@ -88,8 +88,8 @@ function carousel() {
       if (a > 4.2) { if (p.style.visibility !== 'hidden') p.style.visibility = 'hidden'; continue; }
       p.style.visibility = 'visible';
       // 遠近はパネルごとに持たせる(Safari は、立体の入れ子と暗くする効果を重ねると、パネルが消えることがある)
-      p.style.transform = `translate(-50%, -50%) perspective(1500px) translateZ(${-R}px) rotateY(${d * STEP}deg) translateZ(${R}px)`;
-      p.style.setProperty('--shade', Math.min(0.62, a * 0.24).toFixed(3));
+      p.style.transform = `translate(-50%, -50%) perspective(1500px) translateZ(${-R}px) rotateY(${d * STEP}deg) translateZ(${R}px) scale(${Math.max(0.55, 1 - a * 0.16).toFixed(3)})`;
+      p.style.setProperty('--shade', Math.min(0.62, a * 0.2).toFixed(3));
       p.style.zIndex = String(100 - Math.round(a * 10));
     }
   };

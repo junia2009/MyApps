@@ -132,7 +132,7 @@ a { color: var(--accent); }
 
 /* ---- カルーセル(main.js が回す) ---- */
 .stage {
-  --pw: clamp(160px, 46vw, 300px);
+  --pw: clamp(150px, 46vw, 300px);
   position: relative; z-index: 1; height: calc(var(--pw) * 1.333 * 1.36 + 40px);
   touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; outline: none;
 }
