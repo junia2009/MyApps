@@ -138,7 +138,7 @@ ${siteHead('')}
   <p class="hero-logo" aria-hidden="true"><span>URIBOU</span> <span>STUDIO</span></p>
   <div class="stage" id="stage" role="group" aria-roledescription="カルーセル" aria-label="アプリを選ぶ(左右の矢印キーかドラッグで回せます)" tabindex="0" data-start="${start}">
     <div class="ring" id="ring">
-${list.map((a, i) => `      <a class="panel" href="apps/${a.id}/" data-i="${i}" data-id="${a.id}"${media[a.id] ? ` data-preview="media/${a.id}/preview.mp4"` : ''} tabindex="-1" style="--c:${a.color ?? '#ff9475'}"><img src="thumbs/${a.id}.webp" alt="${esc(a.name)}" width="480" height="640" loading="${Math.abs(i - start) < 4 || Math.abs(i - start) > n - 4 ? 'eager' : 'lazy'}" draggable="false"></a>`).join('\n')}
+${list.map((a, i) => `      <a class="panel" href="apps/${a.id}/" data-i="${i}" data-id="${a.id}"${media[a.id] ? ` data-preview="media/${a.id}/preview.mp4"` : ''} tabindex="-1" style="--c:${a.color ?? '#ff9475'}"><span class="face"><img src="thumbs/${a.id}.webp" alt="${esc(a.name)}" width="480" height="640" loading="${Math.abs(i - start) < 4 || Math.abs(i - start) > n - 4 ? 'eager' : 'lazy'}" draggable="false"></span><img class="refl" src="thumbs/${a.id}.webp" alt="" aria-hidden="true" width="480" height="640" loading="lazy" draggable="false"></a>`).join('\n')}
     </div>
   </div>
   <div class="wrap hero-info">
