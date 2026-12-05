@@ -123,8 +123,6 @@ function indexPage() {
   ];
   const n = APPS.length;
   const desc = `${SITE.name}(${SITE.author})が作った、ブラウザで動く個人開発アプリ ${n} 本の一覧。ゲーム・癒し・ものづくり・暮らしの便利ツール・CTF 向けツールまで、インストールなしでスマホからそのまま使えます。`;
-  const ticker = [`${n} BROWSER APPS`, 'NO INSTALL', 'PLAY ON PHONE &amp; PC', 'FREE', `MADE BY ${SITE.author.toUpperCase()}`];
-  const tickerHtml = ticker.map((t) => `<span>${t}</span><i>★</i>`).join('');
   return `<!doctype html>
 <html lang="ja">
 <head>
@@ -158,8 +156,6 @@ ${list.map((a) => tileHtml(a, { media, n: no[a.id] })).join('\n')}
     </ul>
   </div>
 </section>
-
-<div class="marquee" aria-hidden="true"><div class="marquee-in">${tickerHtml}${tickerHtml}${tickerHtml}${tickerHtml}</div></div>
 
 <main class="wrap">
   <section class="featured" aria-labelledby="pick-h" style="--c:${f.color ?? '#ff9475'}">
