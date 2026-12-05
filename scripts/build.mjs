@@ -16,6 +16,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const has = (p) => existsSync(join(ROOT, p));
 const media = Object.fromEntries(APPS.map((a) => [a.id, has(`media/${a.id}/preview.mp4`)]));
 const hasCm = (id) => has(`media/${id}/cm.mp4`);
+const coverOf = (id) => (has(`covers/${id}.webp`) ? `covers/${id}.webp` : `thumbs/${id}.webp`);
 const ogOf = (id) => (has(`media/${id}/og.jpg`) ? `media/${id}/og.jpg` : `thumbs/${id}.webp`);
 const json = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 const ver = Date.now().toString(36);
@@ -138,7 +139,7 @@ ${siteHead('')}
   <p class="hero-logo" aria-hidden="true"><span>URIBOU</span> <span>STUDIO</span></p>
   <div class="stage" id="stage" role="group" aria-roledescription="カルーセル" aria-label="アプリを選ぶ(左右の矢印キーかドラッグで回せます)" tabindex="0" data-start="${start}">
     <div class="ring" id="ring">
-${list.map((a, i) => `      <a class="panel" href="apps/${a.id}/" data-i="${i}" data-id="${a.id}"${media[a.id] ? ` data-preview="media/${a.id}/preview.mp4"` : ''} tabindex="-1" style="--c:${a.color ?? '#ff9475'}"><span class="face"><img src="thumbs/${a.id}.webp" alt="${esc(a.name)}" width="480" height="640" loading="${Math.abs(i - start) < 4 || Math.abs(i - start) > n - 4 ? 'eager' : 'lazy'}" draggable="false"></span><img class="refl" src="thumbs/${a.id}.webp" alt="" aria-hidden="true" width="480" height="640" loading="lazy" draggable="false"></a>`).join('\n')}
+${list.map((a, i) => `      <a class="panel" href="apps/${a.id}/" data-i="${i}" data-id="${a.id}"${media[a.id] ? ` data-preview="media/${a.id}/preview.mp4"` : ''} tabindex="-1" style="--c:${a.color ?? '#ff9475'}"><span class="face"><img src="${coverOf(a.id)}" alt="${esc(a.name)}" width="480" height="640" loading="${Math.abs(i - start) < 4 || Math.abs(i - start) > n - 4 ? 'eager' : 'lazy'}" draggable="false"></span><img class="refl" src="${coverOf(a.id)}" alt="" aria-hidden="true" width="480" height="640" loading="lazy" draggable="false"></a>`).join('\n')}
     </div>
   </div>
   <div class="wrap hero-info">
@@ -356,6 +357,7 @@ const precache = [
   './', 'style.css', 'main.js', 'site.js', 'apps.js', 'analytics.js', 'manifest.webmanifest', 'icons/favicon-48.png',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   ...readdirSync(join(ROOT, 'thumbs')).filter((f) => f.endsWith('.webp')).map((f) => `thumbs/${f}`),
+  ...readdirSync(join(ROOT, 'covers')).filter((f) => f.endsWith('.webp')).map((f) => `covers/${f}`),
   ...APPS.map((a) => `apps/${a.id}/`),
 ];
 writeFileSync(join(ROOT, 'sw.js'), `// scripts/build.mjs が書き出す。手で編集しない

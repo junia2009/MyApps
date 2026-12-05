@@ -120,7 +120,8 @@ function carousel() {
     const face = $('.face', p);
     const v = Object.assign(document.createElement('video'), { src: p.dataset.preview, muted: true, loop: true, playsInline: true, autoplay: true, preload: 'auto' });
     v.setAttribute('aria-hidden', 'true'); v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
-    v.addEventListener('playing', () => v.classList.add('on'), { once: true });
+    // 表紙を少し見せてから、動画に切り替える
+    v.addEventListener('playing', () => setTimeout(() => v.classList.add('on'), 1600), { once: true });
     face.append(v); v.play().catch(() => {});
   };
 
