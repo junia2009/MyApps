@@ -19,7 +19,7 @@
 2. 画面を撮って `thumbs/<id>.webp` に置く(縦横 3:4、480×640 くらい)
 3. `node scripts/covers.mjs <id>` を実行する。カルーセルのパネルに出す表紙(`covers/<id>.webp`)が書き出される(Playwright と Google Fonts が要る。名前やキャッチを変えたときも実行する)
 4. `node scripts/build.mjs` を実行する。トップ・個人ページ(`apps/<id>/`)・`sitemap.xml` が書き出される
-5. CM があれば `media/<id>/` に `cm.mp4`(縦 720×1280)・`poster.jpg`・`preview.mp4`(カードの試し見)を置いて、もう一度 4 を実行する
+5. CM を作るなら、アプリを操作した画面を録画して `node scripts/cm.mjs <id> <録画> ["使う区間(秒) 例 3-8,12-15"]` を実行する。`media/<id>/` に `cm.mp4`(縦 720×1280・14秒)・`poster.jpg`・`preview.mp4`(カードの試し見)・`og.jpg`(共有画像)が書き出されるので、もう一度 4 を実行する
 
 イチオシ欄は `apps.js` の `FEATURED` で選ぶ(横長の `thumbs/<id>-wide.webp` を使う)。
 Qiita の記事やプロフィールへのリンクは `site.js` の `SITE.qiita` / `SITE.articles` に書くと出る。
@@ -35,7 +35,7 @@ style.css     見た目
 main.js       絞り込み・検索・動き(カードや紹介文は HTML に書き出し済み)
 apps.js       載せるアプリの一覧(ここだけ触れば増やせる)
 site.js       トップ・個人ページ・生成スクリプトで共有する部品
-scripts/      ページを書き出す build.mjs・表紙を書き出す covers.mjs
+scripts/      ページを書き出す build.mjs・表紙を書き出す covers.mjs・CM を作る cm.mjs
 apps/<id>/    アプリごとの紹介ページ(build.mjs が書き出す)
 media/<id>/   CM 動画など
 analytics.js  匿名のアクセス集計(GoatCounter、Cookie なし)

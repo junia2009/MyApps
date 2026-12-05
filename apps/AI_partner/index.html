@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<script>document.documentElement.classList.add('js')</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AIパラス ― 話しかければ、相棒が動く。 | うりぼうスタジオ</title>
+<meta name="description" content="声で話しかける専属 AI アシスタント。予定・メール・地図・タイマー・やることまで手伝う(Anthropic の API キーを入れて使う)。 話しかければ、相棒が動く。 ブラウザでそのまま使えます。無料・インストール不要。">
+<link rel="canonical" href="https://junia2009.github.io/MyApps/apps/AI_partner/">
+<meta name="theme-color" content="#16607a">
+<meta name="author" content="junia2009">
+<meta name="google-site-verification" content="8ZyND1Ku-veyU-mxRLHPgO6U8lg9MsXpHRgqj-qspWU">
+<link rel="icon" href="../../icons/favicon-48.png" type="image/png" sizes="48x48">
+<link rel="icon" href="../../icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="うりぼうスタジオ">
+<meta property="og:site_name" content="うりぼうスタジオ">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AIパラス ― 話しかければ、相棒が動く。 | うりぼうスタジオ">
+<meta property="og:description" content="声で話しかける専属 AI アシスタント。予定・メール・地図・タイマー・やることまで手伝う(Anthropic の API キーを入れて使う)。 話しかければ、相棒が動く。 ブラウザでそのまま使えます。無料・インストール不要。">
+<meta property="og:url" content="https://junia2009.github.io/MyApps/apps/AI_partner/">
+<meta property="og:image" content="https://junia2009.github.io/MyApps/media/AI_partner/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Dela+Gothic+One&family=Space+Mono:wght@400;700&family=Noto+Sans+JP:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="../../style.css?v=mxajbyiu">
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AIパラス","description":"声で話しかける専属 AI アシスタント。予定・メール・地図・タイマー・やることまで手伝う(Anthropic の API キーを入れて使う)。","url":"https://junia2009.github.io/AI_partner/","sameAs":["https://junia2009.github.io/MyApps/apps/AI_partner/","https://github.com/junia2009/AI_partner"],"applicationCategory":"LifestyleApplication","operatingSystem":"Web ブラウザ(スマホ・PC)","inLanguage":"ja","image":"https://junia2009.github.io/MyApps/media/AI_partner/og.jpg","dateModified":"2026-11-01","offers":{"@type":"Offer","price":"0","priceCurrency":"JPY"},"author":{"@type":"Person","name":"junia2009","url":"https://github.com/junia2009"},"featureList":"声で話して、声で答える / 予定・メール・地図も手伝う / 好みを覚えて、先回りする","video":{"@type":"VideoObject","name":"AIパラス の紹介動画","description":"話しかければ、相棒が動く。","thumbnailUrl":"https://junia2009.github.io/MyApps/media/AI_partner/poster.jpg","contentUrl":"https://junia2009.github.io/MyApps/media/AI_partner/cm.mp4","uploadDate":"2026-11-01","duration":"PT14S"}},{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"うりぼうスタジオ","item":"https://junia2009.github.io/MyApps/"},{"@type":"ListItem","position":2,"name":"暮らし・便利","item":"https://junia2009.github.io/MyApps/#list"},{"@type":"ListItem","position":3,"name":"AIパラス","item":"https://junia2009.github.io/MyApps/apps/AI_partner/"}]}]</script>
+<script type="module" src="../../main.js?v=mxajbyiu"></script>
+</head>
+<body class="detail" style="--c:#8b9cff;--k:#bef264">
+<div class="sea" aria-hidden="true"><i class="rays r1"></i><i class="rays r2"></i><span class="bubbles"><i style="--x:43%;--s:7px;--t:26s;--d:-20s"></i><i style="--x:8%;--s:6px;--t:17s;--d:-11s"></i><i style="--x:76%;--s:5px;--t:30s;--d:-6s"></i><i style="--x:6%;--s:6px;--t:27s;--d:-13s"></i><i style="--x:10%;--s:8px;--t:16s;--d:-17s"></i><i style="--x:56%;--s:5px;--t:17s;--d:-30s"></i><i style="--x:30%;--s:15px;--t:15s;--d:-18s"></i><i style="--x:76%;--s:11px;--t:15s;--d:-7s"></i><i style="--x:7%;--s:13px;--t:18s;--d:-9s"></i><i style="--x:55%;--s:7px;--t:17s;--d:-18s"></i><i style="--x:41%;--s:13px;--t:19s;--d:-3s"></i><i style="--x:76%;--s:14px;--t:20s;--d:-11s"></i><i style="--x:14%;--s:13px;--t:16s;--d:-18s"></i><i style="--x:9%;--s:14px;--t:20s;--d:-15s"></i><i style="--x:89%;--s:13px;--t:27s;--d:-24s"></i><i style="--x:42%;--s:12px;--t:28s;--d:-11s"></i></span></div>
+<header class="site-head">
+  <a class="logo" href="../../" aria-label="うりぼうスタジオ のトップへ"><img src="../../icons/icon-192.png" alt="" width="34" height="34">URIBOU STUDIO</a>
+  <nav class="head-nav">
+    <a href="../../#list">INDEX</a>
+    <a href="https://github.com/junia2009" rel="noopener">GITHUB</a>
+    
+    <button class="install" type="button" data-install hidden>＋ ホームに追加</button>
+  </nav>
+</header>
+<nav class="crumbs wrap" aria-label="パンくず">
+  <a href="../../">うりぼうスタジオ</a> <span>›</span>
+  <a href="../../#list?cat=life" data-cat-link="life">暮らし・便利</a> <span>›</span>
+  <span aria-current="page">AIパラス</span>
+</nav>
+
+<main class="wrap">
+  <section class="app-hero">
+    <div class="app-media rise"><div class="phone"><video src="../../media/AI_partner/cm.mp4" poster="../../media/AI_partner/poster.jpg" muted loop playsinline preload="metadata" data-autoplay data-tap aria-label="AIパラス の紹介動画(14秒・音なし)。タップで一時停止"></video></div></div>
+    <div class="app-text">
+      <p class="app-n rise" style="--d:1"><span class="pill" style="--k:#bef264">暮らし・便利</span> No.23 / 43</p>
+      <h1 class="rise" style="--d:2">AIパラス</h1>
+      <p class="catch rise" style="--d:3">話しかければ、相棒が動く。</p>
+      <p class="lead rise" style="--d:4">声で話しかける専属 AI アシスタント。予定・メール・地図・タイマー・やることまで手伝う(Anthropic の API キーを入れて使う)。</p>
+      <div class="actions rise" style="--d:5">
+        <a class="btn big" href="https://junia2009.github.io/AI_partner/" data-open="AI_partner" rel="noopener">▶ 今すぐ使う</a>
+        <a class="more" href="https://github.com/junia2009/AI_partner" rel="noopener">ソースを見る</a>
+        <button class="more share" type="button" data-share>共有する</button>
+      </div>
+      <ul class="facts rise" style="--d:6">
+        <li><b>料金</b>無料</li>
+        <li><b>動く場所</b>ブラウザ(スマホ・PC)</li>
+        <li><b>インストール</b>不要</li>
+        <li><b>最終更新</b>2026年11月</li>
+      </ul>
+      
+    </div>
+  </section>
+
+  <section class="points" aria-labelledby="pt-h">
+    <div class="sec-head reveal"><p class="sec-en">POINTS</p><h2 id="pt-h">ここが推し</h2></div>
+    <ol>
+      <li class="reveal" style="--d:0"><span class="num">01</span><p>声で話して、声で答える</p></li>
+      <li class="reveal" style="--d:1"><span class="num">02</span><p>予定・メール・地図も手伝う</p></li>
+      <li class="reveal" style="--d:2"><span class="num">03</span><p>好みを覚えて、先回りする</p></li>
+    </ol>
+  </section>
+
+  <section class="tech reveal" aria-labelledby="tech-h">
+    <p class="sec-en">TECH</p><h2 id="tech-h">使っている技術</h2>
+    <div class="tags big"><span class="tag">Claude API</span><span class="tag">Cloudflare</span><span class="tag">PWA</span></div>
+  </section>
+
+  <section class="related" aria-labelledby="rel-h">
+    <div class="sec-head reveal"><p class="sec-en">MORE</p><h2 id="rel-h">ほかの「暮らし・便利」も</h2></div>
+    <ul class="gallery">
+<li class="tile" data-id="My_Work_Station" data-cat="life" style="--c:#22d3ee;--k:#bef264">
+  <a class="thumb" href="../../apps/My_Work_Station/" data-preview="../../media/My_Work_Station/preview.mp4" aria-label="Work Station の紹介ページ">
+    <img src="../../thumbs/My_Work_Station.webp" alt="" loading="lazy" width="480" height="640">
+    <span class="marks"><span class="mark new">NEW</span><span class="mark play" aria-hidden="true">▶ CM</span></span>
+  </a>
+  <a class="tile-cap" href="../../apps/My_Work_Station/" tabindex="-1"><span class="tile-n">24</span><span class="tile-name">Work Station</span><span class="tile-go" aria-hidden="true">→</span></a>
+</li>
+<li class="tile" data-id="smart_home_db" data-cat="life" style="--c:#34d399;--k:#bef264">
+  <a class="thumb" href="../../apps/smart_home_db/" data-preview="../../media/smart_home_db/preview.mp4" aria-label="リビング環境ダッシュボード の紹介ページ">
+    <img src="../../thumbs/smart_home_db.webp" alt="" loading="lazy" width="480" height="640">
+    <span class="marks"><span class="mark play" aria-hidden="true">▶ CM</span></span>
+  </a>
+  <a class="tile-cap" href="../../apps/smart_home_db/" tabindex="-1"><span class="tile-n">25</span><span class="tile-name">リビング環境ダッシュボード</span><span class="tile-go" aria-hidden="true">→</span></a>
+</li>
+<li class="tile" data-id="Home_loan_rate" data-cat="life" style="--c:#60a5fa;--k:#bef264">
+  <a class="thumb" href="../../apps/Home_loan_rate/" data-preview="../../media/Home_loan_rate/preview.mp4" aria-label="住宅ローン金利ナビ の紹介ページ">
+    <img src="../../thumbs/Home_loan_rate.webp" alt="" loading="lazy" width="480" height="640">
+    <span class="marks"><span class="mark play" aria-hidden="true">▶ CM</span></span>
+  </a>
+  <a class="tile-cap" href="../../apps/Home_loan_rate/" tabindex="-1"><span class="tile-n">26</span><span class="tile-name">住宅ローン金利ナビ</span><span class="tile-go" aria-hidden="true">→</span></a>
+</li>
+<li class="tile" data-id="app_timer" data-cat="life" style="--c:#fbbf24;--k:#bef264">
+  <a class="thumb" href="../../apps/app_timer/" data-preview="../../media/app_timer/preview.mp4" aria-label="My タイマー の紹介ページ">
+    <img src="../../thumbs/app_timer.webp" alt="" loading="lazy" width="480" height="640">
+    <span class="marks"><span class="mark play" aria-hidden="true">▶ CM</span></span>
+  </a>
+  <a class="tile-cap" href="../../apps/app_timer/" tabindex="-1"><span class="tile-n">27</span><span class="tile-name">My タイマー</span><span class="tile-go" aria-hidden="true">→</span></a>
+</li>
+    </ul>
+    <p class="back reveal"><a class="btn ghost" href="../../#list">← 全 43 本の一覧へ</a></p>
+  </section>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <p class="foot-logo">URIBOU STUDIO</p>
+    <p>© junia2009 ・ このページも GitHub Pages で公開しています(<a href="https://github.com/junia2009/MyApps" rel="noopener">ソース</a>)</p>
+    <p class="note">ここにあるのは個人のファン作品・非公式の作品で、本家・原作の権利者や公式とは関係ありません。</p>
+    <p class="note">匿名のアクセス数だけを <a href="https://www.goatcounter.com/" rel="noopener">GoatCounter</a> で数えています(Cookie なし)。</p>
+  </div>
+</footer>
+</body>
+</html>
