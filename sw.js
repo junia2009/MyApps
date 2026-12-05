@@ -1,5 +1,5 @@
 // scripts/build.mjs が書き出す。手で編集しない
-const CACHE = 'myapps-mxajk5to';
+const CACHE = 'myapps-mxajpaw8';
 const PRECACHE = [
   "./",
   "style.css",
@@ -145,7 +145,7 @@ const PRECACHE = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -167,7 +167,8 @@ self.addEventListener('fetch', (e) => {
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
-      const res = await fetch(req);
+      // ブラウザの HTTP キャッシュ(GitHub Pages は10分)を使わず、毎回サーバーに新しさを確かめる
+      const res = await fetch(req, sameOrigin ? { cache: 'no-cache' } : {});
       if (res.ok && (sameOrigin || font)) cache.put(req, res.clone());
       return res;
     } catch {
