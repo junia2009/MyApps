@@ -25,6 +25,7 @@ const APP_CATEGORY = { game: 'GameApplication', calm: 'EntertainmentApplication'
 
 function head({ title, desc, url, image, root, extra = '' }) {
   return `<meta charset="utf-8">
+<script>document.documentElement.classList.add('js')</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
@@ -72,7 +73,7 @@ const siteHead = (root) => `<header class="site-head">
     <a href="${root}#list">INDEX</a>
     <a href="${SITE.github}" rel="noopener">GITHUB</a>
     ${SITE.qiita ? `<a href="${SITE.qiita}" rel="noopener">QIITA</a>` : ''}
-    <button class="install" type="button" data-install hidden>＋ ホーム画面に追加</button>
+    <button class="install" type="button" data-install hidden>＋ ホームに追加</button>
   </nav>
 </header>`;
 
@@ -80,10 +81,35 @@ const siteHead = (root) => `<header class="site-head">
 const secHead = (en, ja, id) => `<div class="sec-head reveal"><p class="sec-en">${en}</p><h2${id ? ` id="${id}"` : ''}>${ja}</h2></div>`;
 
 // ---------------- トップ ----------------
+// カルーセルの正面にあるアプリの情報。main.js が data-sel の中身を差し替える
+function selHtml(app, n, total) {
+  const c = catOf(app.cat);
+  return `<div class="sel" id="sel" style="--c:${app.color ?? '#ff6b3d'};--k:${c.color}">
+      <div class="sel-no"><span class="sel-cat-en" data-sel="catEn">${c.en}</span><span class="sel-num" data-sel="num">${n}</span></div>
+      <div class="sel-main" aria-live="polite">
+        <p class="sel-cat"><span data-sel="cat">${esc(c.label)}</span></p>
+        <h2 class="sel-title"><a data-sel="title" href="apps/${app.id}/">${esc(app.name)}</a></h2>
+        <p class="sel-catch" data-sel="catch">${esc(app.catch ?? '')}</p>
+        <p class="sel-desc" data-sel="desc">${esc(app.desc)}</p>
+        <p class="sel-meta"><span>TECH</span><span data-sel="tags">${esc(app.tags.join(' / '))}</span><span class="sel-land" data-sel="land"${app.orient === 'landscape' ? '' : ' hidden'}>横持ち</span></p>
+      </div>
+      <div class="sel-actions">
+        <a class="btn-play" data-sel="play" href="${app.url}" data-open="${app.id}" rel="noopener"><span data-sel="verb">${verb(app)}</span><i aria-hidden="true">→</i></a>
+        <a class="more" data-sel="page" href="apps/${app.id}/">紹介を見る</a>
+        <div class="sel-nav">
+          <button type="button" class="nav-btn prev" data-step="-1" aria-label="前のアプリ"></button>
+          <span class="sel-counter"><b data-sel="cur">${n}</b><i>/</i>${String(total).padStart(2, '0')}</span>
+          <button type="button" class="nav-btn next" data-step="1" aria-label="次のアプリ"></button>
+        </div>
+      </div>
+    </div>`;
+}
+
 function indexPage() {
   const list = sortedApps();
   const no = Object.fromEntries(list.map((a, i) => [a.id, num(i)]));
   const f = APPS.find((a) => a.id === FEATURED);
+  const start = Math.max(0, list.indexOf(f)); // カルーセルは、イチオシを正面にして始める
   const fArticle = SITE.articles[f.id];
   const fVideo = hasCm(f.id)
     ? `<video class="feat-video" src="media/${f.id}/cm.mp4" poster="media/${f.id}/poster.jpg" muted loop playsinline preload="none" data-autoplay aria-label="${esc(f.name)} の紹介動画"></video>`
@@ -107,15 +133,24 @@ ${head({ title: `${SITE.name} ― ブラウザで動く個人開発アプリ ${n
 ${backdrop}
 ${siteHead('')}
 
-<section class="hero" aria-labelledby="site-title">
-  <div class="wrap">
-    <p class="hero-en" aria-hidden="true">${[...SITE.en].map((ch, i) => `<span style="--i:${i}">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('')}</p>
-    <h1 class="title" id="site-title">${esc(SITE.name)}</h1>
+<section class="hero" aria-labelledby="site-title" style="--c:${(list[start].color) ?? '#ff6b3d'}">
+  <p class="hero-logo" aria-hidden="true"><span>URIBOU</span> <span>STUDIO</span></p>
+  <div class="stage" id="stage" role="group" aria-roledescription="カルーセル" aria-label="アプリを選ぶ(左右の矢印キーかドラッグで回せます)" tabindex="0" data-start="${start}">
+    <div class="ring" id="ring">
+${list.map((a, i) => `      <a class="panel" href="apps/${a.id}/" data-i="${i}" data-id="${a.id}"${media[a.id] ? ` data-preview="media/${a.id}/preview.mp4"` : ''} tabindex="-1" style="--c:${a.color ?? '#ff6b3d'}"><img src="thumbs/${a.id}.webp" alt="${esc(a.name)}" width="480" height="640" loading="${Math.abs(i - start) < 4 || Math.abs(i - start) > n - 4 ? 'eager' : 'lazy'}" draggable="false"></a>`).join('\n')}
+    </div>
+  </div>
+  <div class="wrap hero-info">
     <p class="hero-sub"><span>ブラウザで動く個人開発アプリ <b data-count="${n}">${n}</b> 本</span><i>•</i><span>インストール不要</span><i>•</i><span>スマホ・PC対応</span></p>
+    ${selHtml(list[start], no[list[start].id], n)}
+    <p class="hero-hint" aria-hidden="true"><span>DRAG TO SPIN</span><span>← →</span></p>
+  </div>
+  <div class="wrap hero-intro">
+    <h1 class="title" id="site-title">${esc(SITE.name)}</h1>
     <p class="ask">今日は、<a class="ask-q" href="apps/${f.id}/" style="--c:${f.color ?? '#ff6b3d'}">${esc(f.ask)}</a></p>
     <p class="fan">ファンが楽しむために作った、非公式の作品集です。<a href="#about">くわしく</a></p>
   </div>
-  <div class="wrap">
+  <div class="wrap hero-fallback">
     <ul class="gallery" aria-label="アプリの画面">
 ${list.map((a) => tileHtml(a, { media, n: no[a.id] })).join('\n')}
     </ul>
