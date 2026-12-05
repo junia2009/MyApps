@@ -1,7 +1,7 @@
 // ページの動き。カードや紹介文は scripts/build.mjs が HTML に書き出しているので、
 // ここは「絞り込み・検索」と「動き」と「集計」だけを足す(JS が無くても全部読める)。
 
-import { APPS, catOf } from './site.js';
+import { APPS, catOf, verb, sortedApps, num } from './site.js';
 import { initAnalytics, trackOpen, trackPwaLaunch } from './analytics.js';
 
 document.documentElement.classList.add('js');
@@ -55,6 +55,156 @@ function askRotate() {
       await sleep(2600);
     }
   })();
+}
+
+// ---- トップのカルーセル: 画面のパネルをドラムに並べて回す ----
+// 正面のパネルだけ試し見の動画を流す(通信と電池を食わないように、動画は常に1本だけ)。
+// ドラッグ・スワイプ・左右キー・‹ › ボタンで回せる。さわらずにいると、少しずつ次へ進む。
+function carousel() {
+  const stage = $('#stage'), ring = $('#ring'), sel = $('#sel'); if (!stage || !ring || !sel) return;
+  const hero = stage.closest('.hero');
+  const panels = $$('.panel', ring);
+  const list = sortedApps();
+  const N = panels.length;
+  const STEP = 24;                 // となりのパネルとの角度(度)
+  const AUTO = 6000;               // 動画1周ぶんで次へ
+  let pos = +stage.dataset.start || 0;  // 今の位置(小数。0 = 1枚目が正面)
+  let target = pos, vel = 0, dragging = false, active = -1, raf = 0, lastTouch = -1e9, timer = 0;
+  let W = 0, R = 0;
+  hero.classList.add('has-ring');
+
+  const wrap = (d) => ((d % N) + N * 1.5) % N - N / 2;   // -N/2〜N/2 に折り返す(一周つながる)
+  const idx = (p) => ((Math.round(p) % N) + N) % N;
+  const measure = () => {
+    W = panels[0].offsetWidth;
+    R = (W + Math.max(14, W * 0.08)) / (2 * Math.sin((STEP / 2) * Math.PI / 180));
+  };
+
+  const layout = () => {
+    for (let i = 0; i < N; i++) {
+      const d = wrap(i - pos), a = Math.abs(d), p = panels[i];
+      if (a > 4.2) { if (p.style.visibility !== 'hidden') p.style.visibility = 'hidden'; continue; }
+      p.style.visibility = 'visible';
+      p.style.transform = `translate(-50%, -50%) translateZ(${-R}px) rotateY(${d * STEP}deg) translateZ(${R}px)`;
+      p.style.filter = a < 0.02 ? '' : `brightness(${Math.max(0.28, 1 - a * 0.28).toFixed(3)})`;
+      p.style.zIndex = String(100 - Math.round(a * 10));
+    }
+  };
+
+  // 正面が替わったら、情報欄と動画を入れ替える
+  const fill = (k, v) => { const el = $(`[data-sel="${k}"]`, sel); if (el) el.textContent = v; };
+  const show = (i) => {
+    if (i === active) return;
+    active = i;
+    const app = list[i]; if (!app) return;
+    const c = catOf(app.cat);
+    panels.forEach((p, j) => { p.classList.toggle('front', j === i); p.tabIndex = j === i ? 0 : -1; });
+    hero.style.setProperty('--c', app.color ?? '#ff6b3d');
+    sel.style.setProperty('--c', app.color ?? '#ff6b3d'); sel.style.setProperty('--k', c.color);
+    sel.classList.remove('swap'); void sel.offsetWidth; sel.classList.add('swap');
+    fill('catEn', c.en); fill('num', num(i)); fill('cur', num(i)); fill('cat', c.label);
+    fill('title', app.name); fill('catch', app.catch ?? ''); fill('desc', app.desc);
+    fill('tags', app.tags.join(' / ')); fill('verb', verb(app));
+    $('[data-sel="land"]', sel).hidden = app.orient !== 'landscape';
+    const page = `apps/${app.id}/`;
+    $('[data-sel="title"]', sel).href = page; $('[data-sel="page"]', sel).href = page;
+    const play = $('[data-sel="play"]', sel); play.href = app.url; play.dataset.open = app.id;
+    clearTimeout(show.t); show.t = setTimeout(() => playFront(i), 260);
+  };
+  const playFront = (i) => {
+    for (const p of panels) if (p.dataset.i != i) { const v = $('video', p); if (v) { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } }
+    const p = panels[i]; if (!p?.dataset.preview || calm || $('video', p)) return;
+    const v = Object.assign(document.createElement('video'), { src: p.dataset.preview, muted: true, loop: true, playsInline: true, autoplay: true, preload: 'auto' });
+    v.setAttribute('aria-hidden', 'true'); v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
+    v.addEventListener('playing', () => v.classList.add('on'), { once: true });
+    p.append(v); v.play().catch(() => {});
+  };
+
+  // ばねで target に寄せる
+  const tick = () => {
+    if (!dragging) {
+      if (Math.abs(vel) > 0.0005) { target = pos + vel * 9; vel *= 0.9; if (Math.abs(vel) < 0.004) { vel = 0; target = Math.round(target); } }
+      const diff = target - pos;
+      pos += calm ? diff : diff * 0.12;
+      if (Math.abs(diff) < 0.0008 && !vel) pos = target;
+    }
+    layout();
+    show(idx(pos));
+    raf = (dragging || vel || pos !== target) ? requestAnimationFrame(tick) : 0;
+  };
+  const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+  const go = (step) => { lastTouch = performance.now(); vel = 0; target = Math.round(target) + step; kick(); };
+  const goTo = (i) => { lastTouch = performance.now(); vel = 0; target = Math.round(pos) + wrap(i - pos); kick(); };
+
+  // ドラッグ(縦のスクロールは邪魔しない)
+  let sx = 0, sy = 0, spos = 0, lx = 0, lt = 0, moved = false, decided = false, pid = null;
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    pid = e.pointerId; sx = lx = e.clientX; sy = e.clientY; lt = performance.now(); spos = pos; moved = false; decided = false;
+    vel = 0; lastTouch = performance.now();
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== pid) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!decided) {
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+      decided = true;
+      if (e.pointerType !== 'mouse' && Math.abs(dy) > Math.abs(dx)) { pid = null; return; }   // 指で縦: ページのスクロールにまかせる
+      dragging = true; stage.setPointerCapture(pid);
+    }
+    if (!dragging) return;
+    if (Math.abs(dx) > 5) moved = true;
+    pos = spos - dx / (W * 1.05);
+    const now = performance.now(), dt = Math.max(1, now - lt);
+    vel = vel * 0.6 + (-(e.clientX - lx) / (W * 1.05) / dt * 16) * 0.4;
+    lx = e.clientX; lt = now;
+    kick();
+  });
+  const end = (e) => {
+    if (e.pointerId !== pid) return;
+    pid = null;
+    if (!dragging) return;
+    dragging = false; lastTouch = performance.now();
+    if (performance.now() - lt > 80) vel = 0;
+    vel = Math.max(-0.6, Math.min(0.6, vel));
+    if (!vel) target = Math.round(pos);
+    kick();
+  };
+  stage.addEventListener('pointerup', end);
+  stage.addEventListener('pointercancel', end);
+  stage.addEventListener('lostpointercapture', (e) => { if (e.target === stage && dragging) end(e); });
+  stage.addEventListener('touchmove', (e) => { if (dragging) e.preventDefault(); }, { passive: false });
+  // クリック: 正面なら紹介ページへ、横のパネルならそれを正面へ
+  ring.addEventListener('click', (e) => {
+    const p = e.target.closest('.panel'); if (!p) return;
+    if (moved) { e.preventDefault(); moved = false; return; }
+    if (+p.dataset.i !== active) { e.preventDefault(); goTo(+p.dataset.i); }
+  });
+  ring.addEventListener('dragstart', (e) => e.preventDefault());
+  $$('[data-step]', sel).forEach((b) => b.addEventListener('click', () => go(+b.dataset.step)));
+  stage.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+  });
+  // 画面に見えている間は、入力欄の外でも左右キーで回せる
+  let inView = true;
+  new IntersectionObserver(([en]) => { inView = en.isIntersecting; }, { threshold: 0.3 }).observe(stage);
+  document.addEventListener('keydown', (e) => {
+    if (!inView || e.target.closest('input, textarea, select, #stage') || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowRight') go(1); else if (e.key === 'ArrowLeft') go(-1);
+  });
+  // さわらずにいると、少しずつ次へ
+  let lastAuto = performance.now();
+  if (!calm) timer = setInterval(() => {
+    const now = performance.now();
+    if (!inView || document.hidden || dragging || stage.matches(':hover')) { lastAuto = now; return; }
+    if (now - Math.max(lastTouch + AUTO, lastAuto) > AUTO) { lastAuto = now; target = Math.round(target) + 1; kick(); }
+  }, 250);
+  // 見えない間は動画も止める
+  new IntersectionObserver(([en]) => { const v = $('.panel.front video'); if (v) (en.isIntersecting ? v.play().catch(() => {}) : v.pause()); }).observe(stage);
+
+  addEventListener('resize', () => { measure(); layout(); });
+  measure(); target = pos; layout(); show(idx(pos));
 }
 
 // ---- 見出し帯: 少しスクロールしたら、地の色を敷く ----
@@ -190,6 +340,7 @@ watchReveal();
 askRotate();
 headBar();
 countUp();
+carousel();
 previews();
 autoplayVideos();
 ripples();
