@@ -254,15 +254,6 @@ export const APPS = [
     points: ['日付計算・差分比較・メモ', '学習テキスト21冊とコマンド辞典', 'ツールも資料も、まとめて検索'],
   },
   {
-    id: 'smart_home_db', name: 'リビング環境ダッシュボード', cat: 'life', updated: '2026-10',
-    desc: 'SwitchBot Hub 2 の温度・湿度・照度を15分ごとに記録して、グラフで見られる。',
-    url: GH + 'smart_home_db/', tags: ['SwitchBot', 'GitHub Actions', 'PWA'],
-    color: '#34d399',
-    ask: '部屋の空気を見てみる？',
-    catch: '部屋の空気を、見える化。',
-    points: ['温度・湿度・照度を15分ごとに記録', 'グラフで1日の変化がわかる', '暑すぎ・乾燥しすぎを LINE で通知'],
-  },
-  {
     id: 'Home_loan_rate', name: '住宅ローン金利ナビ', cat: 'life', updated: '2026-10',
     desc: '各銀行の変動金利を比べて、借入額と期間から返済額をシミュレーションできる。',
     url: GH + 'Home_loan_rate/', tags: ['Next.js', 'TypeScript'],

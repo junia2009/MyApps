@@ -1,5 +1,5 @@
 // scripts/build.mjs が書き出す。手で編集しない
-const CACHE = 'myapps-mxalhcuw';
+const CACHE = 'myapps-mxcr18sz';
 const PRECACHE = [
   "./",
   "style.css",
@@ -49,7 +49,6 @@ const PRECACHE = [
   "thumbs/play_the_tennis.webp",
   "thumbs/relax_space.webp",
   "thumbs/sc_study_wars.webp",
-  "thumbs/smart_home_db.webp",
   "thumbs/stamp_generater.webp",
   "thumbs/suudoku_resolver.webp",
   "thumbs/used_good_list.webp",
@@ -92,7 +91,6 @@ const PRECACHE = [
   "covers/play_the_tennis.webp",
   "covers/relax_space.webp",
   "covers/sc_study_wars.webp",
-  "covers/smart_home_db.webp",
   "covers/stamp_generater.webp",
   "covers/suudoku_resolver.webp",
   "covers/used_good_list.webp",
@@ -123,7 +121,6 @@ const PRECACHE = [
   "apps/cosmic-score/",
   "apps/AI_partner/",
   "apps/My_Work_Station/",
-  "apps/smart_home_db/",
   "apps/Home_loan_rate/",
   "apps/used_good_list/",
   "apps/family-memo/",
