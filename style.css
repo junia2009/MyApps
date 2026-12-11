@@ -431,3 +431,14 @@ html:not(.js) .stage, html:not(.js) .sel, html:not(.js) .hero-hint { display: no
 .btn-play:hover { background: var(--accent-2); }
 .sel-catch, .app-text .catch, .card .catch, .feat .catch, .ask-q, .sel-num { text-shadow: 0 1px 16px rgba(6, 46, 60, 0.45); }
 .search input::placeholder { color: var(--dim); }
+
+/* ---- ブラウザゲームの一覧(games/)と、トップからの入口 ---- */
+.games-link { margin-top: 72px; padding: 28px; border: 1px solid var(--line); background: var(--panel); border-radius: 22px; backdrop-filter: blur(8px); }
+.games-link p { margin: 0 0 14px; color: var(--muted); line-height: 1.9; }
+.games-link p:last-child { margin: 0; }
+.games-hero { padding: 40px 0 8px; }
+.games-hero h1 { margin: 10px 0 8px; font-family: var(--heavy); font-weight: 400; font-size: clamp(30px, 6vw, 54px); line-height: 1.25; }
+.games-hero .lead { color: var(--muted); line-height: 1.9; max-width: 40em; }
+.game-points { margin: 4px 0 10px; padding-left: 1.2em; color: var(--muted); font-size: 14px; line-height: 1.8; }
+.hero-sub a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.back .btn + .btn { margin-left: 10px; }

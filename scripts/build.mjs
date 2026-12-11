@@ -3,6 +3,7 @@
 // 書き出すもの:
 //   index.html             トップ(カードを最初から HTML に入れる → 検索エンジンが読める)
 //   apps/<id>/index.html   アプリごとの紹介ページ(CM・特長・構造化データ)
+//   games/index.html       ゲームだけの一覧「無料で遊べるブラウザゲーム」(「ブラウザゲーム」で探す人の入口)
 //   sitemap.xml
 // media/<id>/ に cm.mp4 などがあれば使い、なければ画面写真だけで組む。
 
@@ -21,6 +22,10 @@ const ogOf = (id) => (has(`media/${id}/og.jpg`) ? `media/${id}/og.jpg` : `thumbs
 const json = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 const ver = Date.now().toString(36);
 const BG = '#16607a'; // 地の色(theme-color・マニフェストと揃える)
+
+// ゲームだけ(「ブラウザゲーム」の一覧ページと、トップ・個人ページの言葉に使う)
+const GAMES = sortedApps(APPS.filter(isGame));
+const G = GAMES.length;
 
 const APP_CATEGORY = { game: 'GameApplication', calm: 'EntertainmentApplication', make: 'DesignApplication', life: 'LifestyleApplication', learn: 'EducationalApplication', sec: 'SecurityApplication' };
 
@@ -73,6 +78,7 @@ const siteHead = (root) => `<header class="site-head">
   <a class="logo" href="${root}" aria-label="${esc(SITE.name)} のトップへ"><img src="${root}icons/icon-192.png" alt="" width="34" height="34">${esc(SITE.en)}</a>
   <nav class="head-nav">
     <a href="${root}#list">INDEX</a>
+    <a href="${root}games/">GAMES</a>
     <a href="${SITE.github}" rel="noopener">GITHUB</a>
     ${SITE.qiita ? `<a href="${SITE.qiita}" rel="noopener">QIITA</a>` : ''}
     <button class="install" type="button" data-install hidden>＋ ホームに追加</button>
@@ -122,11 +128,12 @@ function indexPage() {
       itemListElement: list.map((a, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE.base}apps/${a.id}/`, name: a.name })) },
   ];
   const n = APPS.length;
-  const desc = `${SITE.name}(${SITE.author})が作った、ブラウザで動く個人開発アプリ ${n} 本の一覧。ゲーム・癒し・ものづくり・暮らしの便利ツール・CTF 向けツールまで、インストールなしでスマホからそのまま使えます。`;
+  // 「ブラウザゲーム」で探す人にも見つかるように、題と説明に その言葉を入れる
+  const desc = `${SITE.name}(${SITE.author})の、無料で遊べるブラウザゲーム ${G} 本と個人開発アプリ、あわせて ${n} 本。パーティーゲーム・アクション・パズル・ボードゲームから、癒し・ものづくり・暮らしの便利ツールまで、インストールなしでスマホ・PC のブラウザからそのまま遊べます。`;
   return `<!doctype html>
 <html lang="ja">
 <head>
-${head({ title: `${SITE.name} ― ブラウザで動く個人開発アプリ ${n} 本`, desc, url: SITE.base, image: 'og.png', root: '',
+${head({ title: `${SITE.name} ― 無料のブラウザゲームと個人開発アプリ ${n} 本`, desc, url: SITE.base, image: 'og.png', root: '',
   extra: `<script type="application/ld+json">${json(ld)}</script>\n<script type="module" src="main.js?v=${ver}"></script>` })}
 </head>
 <body class="top">
@@ -141,7 +148,7 @@ ${list.map((a, i) => `      <a class="panel" href="apps/${a.id}/" data-i="${i}" 
     </div>
   </div>
   <div class="wrap hero-info">
-    <p class="hero-sub"><span>ブラウザで動く個人開発アプリ <b data-count="${n}">${n}</b> 本</span><i>•</i><span>インストール不要</span><i>•</i><span>スマホ・PC対応</span></p>
+    <p class="hero-sub"><span>ブラウザで動く個人開発アプリ <b data-count="${n}">${n}</b> 本</span><i>•</i><span>インストール不要</span><i>•</i><span>スマホ・PC対応</span><i>•</i><a href="games/">無料ブラウザゲーム ${G} 本 →</a></p>
     ${selHtml(list[start], no[list[start].id], n)}
     <p class="hero-hint" aria-hidden="true"><span>DRAG TO SPIN</span><span>← →</span></p>
   </div>
@@ -175,6 +182,12 @@ ${list.map((a) => tileHtml(a, { media, n: no[a.id] })).join('\n')}
         </div>
       </div>
     </div>
+  </section>
+
+  <section class="games-link reveal" aria-labelledby="games-h">
+    ${secHead('GAMES', '無料で遊べるブラウザゲーム', 'games-h')}
+    <p>パーティーゲーム・アクション・パズル・ボードゲームなど、ブラウザですぐ遊べるゲームが ${G} 本。インストールも登録もいりません。</p>
+    <p><a class="btn" href="games/">ブラウザゲームだけ見る(${G} 本)→</a></p>
   </section>
 
   <section id="list" class="index" aria-labelledby="list-h">
@@ -222,8 +235,13 @@ function appPage(app) {
   const url = `${SITE.base}apps/${app.id}/`;
   const cm = hasCm(app.id);
   const article = SITE.articles[app.id];
-  const title = `${app.name}${app.catch ? ` ― ${app.catch}` : ''} | ${SITE.name}`;
-  const desc = `${app.desc}${app.catch ? ` ${app.catch}` : ''} ブラウザでそのまま${isGame(app) ? '遊べます' : '使えます'}。無料・インストール不要。`;
+  const game = isGame(app);
+  const title = `${app.name}${app.catch ? ` ― ${app.catch}` : ''} | ${game ? '無料ブラウザゲーム | ' : ''}${SITE.name}`;
+  const desc = game
+    ? `${app.desc}${app.catch ? ` ${app.catch}` : ''} 無料のブラウザゲーム。インストール不要で、スマホ・PC のブラウザからそのまま遊べます。`
+    : `${app.desc}${app.catch ? ` ${app.catch}` : ''} ブラウザでそのまま使えます。無料・インストール不要。`;
+  // パンくずの 2 段目: ゲームは「ブラウザゲーム」の一覧へ
+  const crumb = game ? { name: 'ブラウザゲーム', href: `${root}games/`, item: `${SITE.base}games/` } : { name: c.label, href: `${root}#list?cat=${app.cat}`, item: `${SITE.base}#list` };
   const related = sortedApps(APPS.filter((a) => a.cat === app.cat && a.id !== app.id)).slice(0, 4);
   const more = related.length < 4 ? sortedApps(APPS.filter((a) => a.cat !== app.cat && a.id !== app.id)).slice(0, 4 - related.length) : [];
   const ld = [
@@ -243,7 +261,7 @@ function appPage(app) {
     },
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
       { '@type': 'ListItem', position: 1, name: SITE.name, item: SITE.base },
-      { '@type': 'ListItem', position: 2, name: c.label, item: `${SITE.base}#list` },
+      { '@type': 'ListItem', position: 2, name: crumb.name, item: crumb.item },
       { '@type': 'ListItem', position: 3, name: app.name, item: url },
     ] },
   ];
@@ -262,7 +280,7 @@ ${backdrop}
 ${siteHead(root)}
 <nav class="crumbs wrap" aria-label="パンくず">
   <a href="${root}">${esc(SITE.name)}</a> <span>›</span>
-  <a href="${root}#list?cat=${app.cat}" data-cat-link="${app.cat}">${esc(c.label)}</a> <span>›</span>
+  <a href="${crumb.href}"${game ? '' : ` data-cat-link="${app.cat}"`}>${esc(crumb.name)}</a> <span>›</span>
   <span aria-current="page">${esc(app.name)}</span>
 </nav>
 
@@ -281,6 +299,7 @@ ${siteHead(root)}
       </div>
       <ul class="facts rise" style="--d:6">
         <li><b>料金</b>無料</li>
+        ${game ? '<li><b>種類</b>ブラウザゲーム</li>' : ''}
         <li><b>動く場所</b>ブラウザ(スマホ・PC)${app.orient === 'landscape' ? '<br><small>横持ちで遊びます</small>' : ''}</li>
         <li><b>インストール</b>不要</li>
         <li><b>最終更新</b>${app.updated.replace('-', '年')}月</li>
@@ -306,7 +325,69 @@ ${siteHead(root)}
     <ul class="gallery">
 ${[...related, ...more].map((a) => tileHtml(a, { root, media, n: no[a.id] })).join('\n')}
     </ul>
-    <p class="back reveal"><a class="btn ghost" href="${root}#list">← 全 ${APPS.length} 本の一覧へ</a></p>
+    <p class="back reveal">${game ? `<a class="btn ghost" href="${root}games/">← ブラウザゲーム ${G} 本の一覧へ</a> ` : ''}<a class="btn ghost" href="${root}#list">← 全 ${APPS.length} 本の一覧へ</a></p>
+  </section>
+</main>
+${footer(root)}
+</body>
+</html>
+`;
+}
+
+// ---------------- ブラウザゲームの一覧 ----------------
+// 「ブラウザゲーム」で探す人の入口。ゲームだけを並べ、1 本ずつ 説明と特長を書く(検索エンジンが読める本文)
+function gamesPage() {
+  const root = '../';
+  const url = `${SITE.base}games/`;
+  const title = `無料で遊べるブラウザゲーム ${G} 本 | ${SITE.name}`;
+  const desc = `インストールなしで、スマホ・PC のブラウザからすぐ遊べる無料ゲーム ${G} 本。${GAMES.slice(0, 6).map((a) => a.name).join('・')} など、パーティーゲーム・アクション・パズル・ボードゲームを個人開発で作っています。`;
+  const ld = [
+    { '@context': 'https://schema.org', '@type': 'CollectionPage', name: `無料で遊べるブラウザゲーム ${G} 本`, url, inLanguage: 'ja', description: desc,
+      mainEntity: { '@type': 'ItemList', numberOfItems: G,
+        itemListElement: GAMES.map((a, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE.base}apps/${a.id}/`, name: a.name })) } },
+    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: SITE.name, item: SITE.base },
+      { '@type': 'ListItem', position: 2, name: 'ブラウザゲーム', item: url },
+    ] },
+  ];
+  const row = (a) => {
+    const html = rowHtml(a, { root, media, n: no[a.id] });
+    // 特長(points)も本文に入れる
+    return a.points ? html.replace('<div class="tags">', `<ul class="game-points">${a.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>\n    <div class="tags">`) : html;
+  };
+  return `<!doctype html>
+<html lang="ja">
+<head>
+${head({ title, desc, url, image: 'og.png', root,
+  extra: `<script type="application/ld+json">${json(ld)}</script>\n<script type="module" src="${root}main.js?v=${ver}"></script>` })}
+</head>
+<body class="detail games">
+${backdrop}
+${siteHead(root)}
+<nav class="crumbs wrap" aria-label="パンくず">
+  <a href="${root}">${esc(SITE.name)}</a> <span>›</span>
+  <span aria-current="page">ブラウザゲーム</span>
+</nav>
+
+<main class="wrap">
+  <section class="games-hero">
+    <p class="sec-en rise">BROWSER GAMES</p>
+    <h1 class="rise" style="--d:1">無料で遊べるブラウザゲーム ${G} 本</h1>
+    <p class="lead rise" style="--d:2">ぜんぶ、ブラウザで開くだけで遊べます。インストールも会員登録もいりません。スマホでも PC でも。</p>
+    <ul class="facts rise" style="--d:3">
+      <li><b>料金</b>ぜんぶ無料</li>
+      <li><b>動く場所</b>ブラウザ(スマホ・PC)</li>
+      <li><b>インストール</b>不要</li>
+      <li><b>ジャンル</b>パーティー・アクション・パズル・ボードなど</li>
+    </ul>
+  </section>
+
+  <section class="index" aria-labelledby="games-list-h">
+    ${secHead('GAMES', 'ゲーム一覧', 'games-list-h')}
+    <ul class="grid">
+${GAMES.map(row).join('\n')}
+    </ul>
+    <p class="back reveal"><a class="btn ghost" href="${root}#list">← ゲーム以外もふくめた全 ${APPS.length} 本の一覧へ</a></p>
   </section>
 </main>
 ${footer(root)}
@@ -317,6 +398,8 @@ ${footer(root)}
 
 // ---------------- 書き出し ----------------
 writeFileSync(join(ROOT, 'index.html'), indexPage());
+mkdirSync(join(ROOT, 'games'), { recursive: true });
+writeFileSync(join(ROOT, 'games', 'index.html'), gamesPage());
 const appsDir = join(ROOT, 'apps');
 // 一覧から外したアプリのページは消す
 if (existsSync(appsDir)) for (const d of readdirSync(appsDir)) if (!APPS.some((a) => a.id === d)) rmSync(join(appsDir, d), { recursive: true });
@@ -328,6 +411,7 @@ const today = new Date().toISOString().slice(0, 10);
 writeFileSync(join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${SITE.base}</loc><lastmod>${today}</lastmod></url>
+  <url><loc>${SITE.base}games/</loc><lastmod>${today}</lastmod></url>
 ${APPS.map((a) => `  <url><loc>${SITE.base}apps/${a.id}/</loc><lastmod>${a.updated}-01</lastmod></url>`).join('\n')}
 </urlset>
 `);
@@ -355,6 +439,7 @@ const precache = [
   ...readdirSync(join(ROOT, 'thumbs')).filter((f) => f.endsWith('.webp')).map((f) => `thumbs/${f}`),
   ...readdirSync(join(ROOT, 'covers')).filter((f) => f.endsWith('.webp')).map((f) => `covers/${f}`),
   ...APPS.map((a) => `apps/${a.id}/`),
+  'games/',
 ];
 writeFileSync(join(ROOT, 'sw.js'), `// scripts/build.mjs が書き出す。手で編集しない
 const CACHE = 'myapps-${ver}';
@@ -397,4 +482,4 @@ self.addEventListener('fetch', (e) => {
 });
 `);
 
-console.log(`書き出し: index.html / apps/*(${APPS.length}) / sitemap.xml ・ CM あり ${APPS.filter((a) => hasCm(a.id)).length} 本`);
+console.log(`書き出し: index.html / games/(${G}) / apps/*(${APPS.length}) / sitemap.xml ・ CM あり ${APPS.filter((a) => hasCm(a.id)).length} 本`);

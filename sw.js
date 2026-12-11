@@ -1,5 +1,5 @@
 // scripts/build.mjs が書き出す。手で編集しない
-const CACHE = 'myapps-mxcr18sz';
+const CACHE = 'myapps-mxinyjcn';
 const PRECACHE = [
   "./",
   "style.css",
@@ -138,7 +138,8 @@ const PRECACHE = [
   "apps/RSA_decoder/",
   "apps/caesar_decoder/",
   "apps/hex-decoder/",
-  "apps/base64-decoder/"
+  "apps/base64-decoder/",
+  "games/"
 ];
 
 self.addEventListener('install', (e) => {
