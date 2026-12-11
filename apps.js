@@ -26,8 +26,8 @@ const GH = 'https://junia2009.github.io/';
 
 export const FEATURED = 'hexfrontier';
 
-// 通し番号の 01・02・03 に固定するアプリ(この順)。ほかは分類順・新しい順に続く
-export const PINNED = ['hover-dodge', 'hexfrontier', '3D_party_game'];
+// 通し番号の 01・02・03・04 に固定するアプリ(この順)。ほかは分類順・新しい順に続く
+export const PINNED = ['hover-dodge', 'hexfrontier', '3D_party_game', 'aquarium2'];
 
 export const APPS = [
   // ---- ゲーム ----
