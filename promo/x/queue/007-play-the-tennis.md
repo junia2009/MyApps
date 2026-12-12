@@ -1,4 +1,5 @@
 ---
+allow_url: true
 image: media/play_the_tennis/og.jpg
 alt: Play the Tennisの3Dテニスコート
 ---
@@ -6,4 +7,5 @@ alt: Play the Tennisの3Dテニスコート
 
 バーチャルスティックと4種類のショットで戦う、スマホ向けの3Dテニス「Play the Tennis」。ブラウザですぐ遊べます🎾
 
+▶ https://junia2009.github.io/play_the_tennis/
 #個人開発 #ブラウザゲーム #テニス
