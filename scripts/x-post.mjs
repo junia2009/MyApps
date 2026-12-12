@@ -155,7 +155,9 @@ async function login() {
   if (process.env.GITHUB_ACTIONS) for (const v of [t.accessToken, t.refreshToken]) console.log(`::add-mask::${v}`);
   if (process.env.X_NEW_REFRESH_FILE) writeFileSync(process.env.X_NEW_REFRESH_FILE, t.refreshToken, { mode: 0o600 });
   if (t.scope) console.log(`鍵の権限: ${t.scope}`);
-  const need = ['tweet.write', 'media.write', 'offline.access'].filter((s) => t.scope && !t.scope.split(' ').includes(s));
+  // X は media.write を「media」と返すことがあるので、頭が合えばよしとする
+  const have = t.scope.split(' ');
+  const need = ['tweet.write', 'media', 'offline.access'].filter((s) => t.scope && !have.some((h) => h === s || h.startsWith(s + '.')));
   if (need.length) console.log(`::warning::鍵に ${need.join(' / ')} の権限がありません。Actions の「X の鍵をつくりなおす」で取りなおしてください(promo/x/README.md)`);
   return t.accessToken;
 }

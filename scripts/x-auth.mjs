@@ -60,7 +60,8 @@ async function main() {
   const clientId = process.env.X_CLIENT_ID;
   if (!clientId) throw new Error('X_CLIENT_ID が設定されていません');
   const owner = (process.env.GITHUB_REPOSITORY || '').split('/')[0];
-  const url = authorizeUrl(clientId);
+  // Secrets の値はログや Summary で *** に伏せられてリンクが壊れるので、URL には伏せない写しを使う(クライアントID は秘密ではない)
+  const url = authorizeUrl(process.env.X_CLIENT_ID_PUBLIC || clientId);
   const say = `**1.** [ここを押して X でログインし、「許可」(Authorize app)を押す](${url})\n\n` +
     `**2.** GitHub の Issue 作成画面に進むので、そのまま **Create** を押す\n\n` +
     `10分のあいだ待っています。`;

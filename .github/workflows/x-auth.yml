@@ -27,6 +27,8 @@ jobs:
         env:
           X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
           X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
+          # ログイン用 URL に載せるクライアントID(公開してよい値)。Secrets のほうは *** に伏せられてしまうため
+          X_CLIENT_ID_PUBLIC: clBvX3Aydm5Cb2VuV2p6MllkbEg6MTpjaQ
           GITHUB_TOKEN: ${{ github.token }}
           X_NEW_REFRESH_FILE: ${{ runner.temp }}/x_refresh
         run: node scripts/x-auth.mjs
