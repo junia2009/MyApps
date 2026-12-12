@@ -74,6 +74,18 @@ alt: 画像の説明                   # なくてもよい
   手元なら `node scripts/x-post.mjs --check`。
 - 在庫が残り3件を切ると、実行結果に注意が出る。空になると実行が失敗になって GitHub からメールが届く。
 
+## 鍵をつくりなおす(画像を上げる権限をつける)
+
+Developer Console の「生成」で出るリフレッシュトークンには、画像を上げる権限(`media.write`)が付かない。
+その鍵のままだと、投稿は文章だけになる(実行結果に注意が出る)。画像つきにするには、1回だけ次をする。
+
+1. X のアプリの **ユーザー認証の設定** の **Callback URI / Redirect URL** に、
+   `https://junia2009.github.io/MyApps/promo/x/callback.html` を足して保存する(いまの URL は消さなくてよい)。
+2. **Actions → X の鍵をつくりなおす → Run workflow** を押す。
+3. 実行を開くと、Summary に「ここを押して X でログイン」のリンクが出る(出るまで20秒ほど)。押して、X の画面で **許可(Authorize app)** を押す。
+4. GitHub の Issue 作成画面に自動で進むので、そのまま **Create** を押す。数秒でワークフローが読んで Issue を閉じ、
+   `X_REFRESH_TOKEN` を新しい鍵に入れかえる。Summary に「権限: … media.write …」と出れば完了。
+
 ## うまくいかないとき
 
 - 「リフレッシュトークンで鍵を取りなおせませんでした」: X のリフレッシュトークンが使えなくなっている。

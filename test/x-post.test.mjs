@@ -80,3 +80,36 @@ test('出す順: 日時が来たもの → 在庫(ファイル名順)。先の�
 test('リポジトリの在庫がすべて出せる形になっている', () => {
   for (const p of loadQueue()) assert.deepEqual(problems(p), [], p.name);
 });
+
+test('鍵のつくりなおし: 画像の権限つきでログインし、Issue の code を引きかえる', async () => {
+  const { authorizeUrl, codeFromIssue, exchangeCode } = await import('../scripts/x-auth.mjs');
+  const u = new URL(authorizeUrl('cid'));
+  assert.equal(u.origin + u.pathname, 'https://x.com/i/oauth2/authorize');
+  for (const s of ['tweet.write', 'media.write', 'offline.access', 'users.read']) assert.ok(u.searchParams.get('scope').split(' ').includes(s), s);
+  assert.equal(u.searchParams.get('redirect_uri'), 'https://junia2009.github.io/MyApps/promo/x/callback.html');
+  assert.equal(codeFromIssue('code: Ab-1_c.d~e\n\n(このまま…)'), 'Ab-1_c.d~e');
+  assert.equal(codeFromIssue('なにもない'), '');
+  let seen;
+  const t = await exchangeCode({ clientId: 'cid', clientSecret: 'sec', code: 'C' }, async (url, o) => { seen = o; return new Response('{"refresh_token":"R","scope":"media.write"}'); });
+  assert.deepEqual(t, { refreshToken: 'R', scope: 'media.write' });
+  const b = new URLSearchParams(seen.body);
+  assert.equal(b.get('grant_type'), 'authorization_code');
+  assert.equal(b.get('code_verifier'), u.searchParams.get('code_challenge')); // plain なので同じ文字列
+  assert.equal(b.get('redirect_uri'), u.searchParams.get('redirect_uri'));
+});
+
+test('画像が上がらなくても、文章だけで投稿して在庫を止めない', async () => {
+  const { publish } = await import('../scripts/x-post.mjs');
+  const real = globalThis.fetch;
+  const bodies = [];
+  globalThis.fetch = async (url, o) => {
+    if (url.endsWith('/media/upload')) return new Response('{"title":"Forbidden"}', { status: 403 });
+    bodies.push(JSON.parse(o.body));
+    return new Response('{"data":{"id":"42"}}');
+  };
+  try {
+    const id = await publish({ text: 'こんにちは', image: 'media/hexfrontier/og.jpg', alt: null }, 'AT');
+    assert.equal(id, '42');
+    assert.deepEqual(bodies, [{ text: 'こんにちは' }]);
+  } finally { globalThis.fetch = real; }
+});
