@@ -1,4 +1,5 @@
 ---
+allow_url: true
 image: media/planet-puzzle/og.jpg
 alt: PLANET PUZZLEの惑星タイル
 ---
@@ -6,4 +7,5 @@ alt: PLANET PUZZLEの惑星タイル
 
 惑星タイルを3枚そろえて消していくパズル「PLANET PUZZLE」。全405枚のクリアをめざします🪐
 
+▶ https://junia2009.github.io/planet-puzzle/
 #個人開発 #ブラウザゲーム #パズルゲーム

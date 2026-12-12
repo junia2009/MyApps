@@ -1,4 +1,5 @@
 ---
+allow_url: true
 image: media/aquarium2/og.jpg
 alt: 大水槽の画面。光の差しこむ水中を泳ぐ魚たち
 ---
@@ -6,4 +7,5 @@ alt: 大水槽の画面。光の差しこむ水中を泳ぐ魚たち
 
 水のゆらめきも、生き物の形も泳ぎ方も、画像を使わずすべてプログラムで生成したバーチャル水族館「大水槽」。眺めているだけの作品です🐟
 
+▶ https://junia2009.github.io/aquarium2/
 #個人開発 #threejs #癒し
