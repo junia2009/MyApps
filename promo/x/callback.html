@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>X の鍵をつくりなおす | うりぼうスタジオ</title>
+<style>
+  /* X でログインしたあとに戻ってくるページ。code を GitHub の Issue 作成画面へ渡すだけ(promo/x/README.md) */
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; box-sizing: border-box;
+    font-family: system-ui, -apple-system, "Hiragino Sans", sans-serif; color: #e8fbf7;
+    background: radial-gradient(120% 80% at 50% 0%, #1d6f78 0%, #0b3442 55%, #061c27 100%); }
+  main { max-width: 420px; text-align: center; line-height: 1.8; }
+  h1 { font-size: 1.25rem; margin: 0 0 .5em; }
+  a.btn { display: inline-block; margin-top: 1em; padding: .8em 1.6em; border-radius: 999px; background: #5eead4; color: #062a2a;
+    font-weight: 700; text-decoration: none; }
+  .err { color: #ffb4a2; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="h">GitHub へ進みます…</h1>
+  <p id="p">開いた画面で、そのまま <b>Create</b> を押してください。</p>
+  <a class="btn" id="go" hidden>GitHub の画面をひらく</a>
+</main>
+<script>
+  const q = new URLSearchParams(location.search);
+  const code = q.get('code');
+  if (!code) {
+    document.getElementById('h').textContent = 'うまくいきませんでした';
+    const p = document.getElementById('p');
+    p.className = 'err';
+    p.textContent = q.get('error') ? `X の画面で取り消されました(${q.get('error')})。Actions からもう一度実行してください。` : 'このページは、X でログインしたあとに開くページです。';
+  } else {
+    const url = 'https://github.com/junia2009/MyApps/issues/new?' + new URLSearchParams({
+      title: 'X の鍵の code',
+      body: `code: ${code}\n\n(このまま Create を押してください。待っているワークフローが数秒で読んで、閉じます)`,
+    });
+    const a = document.getElementById('go');
+    a.href = url; a.hidden = false;
+    history.replaceState(null, '', location.pathname); // 戻るボタンや履歴に code を残さない
+    location.replace(url);
+  }
+</script>
+</body>
+</html>

@@ -154,8 +154,9 @@ async function login() {
   const t = await refreshAccessToken(credsFromEnv());
   if (process.env.GITHUB_ACTIONS) for (const v of [t.accessToken, t.refreshToken]) console.log(`::add-mask::${v}`);
   if (process.env.X_NEW_REFRESH_FILE) writeFileSync(process.env.X_NEW_REFRESH_FILE, t.refreshToken, { mode: 0o600 });
+  if (t.scope) console.log(`鍵の権限: ${t.scope}`);
   const need = ['tweet.write', 'media.write', 'offline.access'].filter((s) => t.scope && !t.scope.split(' ').includes(s));
-  if (need.length) console.log(`::warning::鍵に ${need.join(' / ')} の権限がありません。アプリの権限を Read and write にしてから、トークンを生成しなおしてください`);
+  if (need.length) console.log(`::warning::鍵に ${need.join(' / ')} の権限がありません。Actions の「X の鍵をつくりなおす」で取りなおしてください(promo/x/README.md)`);
   return t.accessToken;
 }
 
@@ -185,7 +186,11 @@ async function uploadImage(path, alt, token) {
 
 export async function publish(post, token, root = ROOT) {
   const body = { text: post.text };
-  if (post.image) body.media = { media_ids: [await uploadImage(join(root, post.image), post.alt, token)] };
+  if (post.image) {
+    // 画像が上がらなくても(鍵に media.write がない など)、文章だけで出して在庫を止めない
+    try { body.media = { media_ids: [await uploadImage(join(root, post.image), post.alt, token)] }; }
+    catch (e) { console.log(`::warning::画像を上げられなかったので、文章だけで投稿します。${e.message.split('\n')[0]}`); }
+  }
   const res = await call('POST', `${API}/tweets`, token, JSON.stringify(body), { 'Content-Type': 'application/json' });
   const id = res?.data?.id;
   if (!id) throw new Error(`投稿したのに ID が返りませんでした: ${JSON.stringify(res).slice(0, 400)}`);
