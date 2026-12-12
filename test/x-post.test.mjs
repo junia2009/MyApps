@@ -1,26 +1,28 @@
 // node --test test/  で回す。X への自動投稿(scripts/x-post.mjs)の、投稿しない部分を確かめる。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePost, parseJst, weightedLength, hasUrl, problems, duePosts, oauthSignature, oauthHeader, loadQueue } from '../scripts/x-post.mjs';
+import { parsePost, parseJst, weightedLength, hasUrl, problems, duePosts, refreshAccessToken, loadQueue } from '../scripts/x-post.mjs';
 
-test('OAuth 1.0a の署名が X の説明書の例と一致する', () => {
-  const sig = oauthSignature('POST', 'https://api.twitter.com/1.1/statuses/update.json', {
-    status: 'Hello Ladies + Gentlemen, a signed OAuth request!',
-    include_entities: 'true',
-    oauth_consumer_key: 'xvz1evFS4wEEPTGEFPHBog',
-    oauth_nonce: 'kYjzVBB8Y0ZFabxSWbWovY3uYSQ2pTgmZeNu2VS4cg',
-    oauth_signature_method: 'HMAC-SHA1',
-    oauth_timestamp: '1318622958',
-    oauth_token: '370773112-GmHxMAgYyLbNEtIKZeRNFsMKPR9EyMZeS9weJAEb',
-    oauth_version: '1.0',
-  }, 'kAcSOqF21Fu85e7zjz7ZN2U4ZRhfV3WpwPAoE3Z7kBw', 'LswwdoUaIvS8ltyTt5jkRh4J50vUPVVHtR2YPi5kE');
-  assert.equal(sig, 'hCtSmYh+iHYCEqBWrE7C7hYmtUk=');
+test('リフレッシュトークンから鍵を取りなおし、入れかわった次のトークンを返す', async () => {
+  let seen;
+  const fake = async (url, opt) => { seen = { url, ...opt }; return new Response(JSON.stringify({ access_token: 'AT', refresh_token: 'RT2', scope: 'tweet.write media.write offline.access' })); };
+  const t = await refreshAccessToken({ clientId: 'cid', clientSecret: 'sec', refreshToken: 'RT1' }, fake);
+  assert.deepEqual(t, { accessToken: 'AT', refreshToken: 'RT2', scope: 'tweet.write media.write offline.access' });
+  assert.equal(seen.url, 'https://api.x.com/2/oauth2/token');
+  assert.equal(seen.headers.Authorization, 'Basic ' + Buffer.from('cid:sec').toString('base64'));
+  const body = new URLSearchParams(seen.body);
+  assert.equal(body.get('grant_type'), 'refresh_token');
+  assert.equal(body.get('refresh_token'), 'RT1');
+  assert.equal(body.get('client_id'), 'cid');
 });
 
-test('OAuth の見出しに必要な項目がそろう', () => {
-  const h = oauthHeader('POST', 'https://api.x.com/2/tweets', { apiKey: 'k', apiSecret: 's', accessToken: 't', accessSecret: 'ts' }, { nonce: 'n', timestamp: 1 });
-  for (const k of ['oauth_consumer_key="k"', 'oauth_token="t"', 'oauth_nonce="n"', 'oauth_timestamp="1"', 'oauth_signature="']) assert.ok(h.includes(k), k);
-  assert.ok(h.startsWith('OAuth '));
+test('次のトークンが返らなければ今のを使いつづけ、失敗はわかる言葉で止める', async () => {
+  const keep = await refreshAccessToken({ clientId: 'c', refreshToken: 'RT1' }, async (u, o) => {
+    assert.equal(o.headers.Authorization, undefined); // シークレットなし(公開クライアント)なら Basic をつけない
+    return new Response('{"access_token":"AT"}');
+  });
+  assert.equal(keep.refreshToken, 'RT1');
+  await assert.rejects(refreshAccessToken({ clientId: 'c', refreshToken: 'old' }, async () => new Response('{"error":"invalid_request"}', { status: 400 })), /生成しなおし/);
 });
 
 test('日時は日本時間として読む', () => {

@@ -5,13 +5,13 @@
 //
 //   node scripts/x-post.mjs          次の1件を投稿する
 //   node scripts/x-post.mjs --check  予約を読んで、書き方の誤りだけを確かめる(投稿しない)
-//   DRY_RUN=1 node scripts/x-post.mjs  投稿のかわりに、出す内容を表示するだけ
+//   DRY_RUN=1 node scripts/x-post.mjs  投稿せず、鍵が使えるか(どのアカウントか)と次に出す内容を表示する
 //
-// 鍵は環境変数から読む(リポジトリには書かない):
-//   X_API_KEY / X_API_SECRET / X_ACCESS_TOKEN / X_ACCESS_SECRET
+// 鍵は環境変数から読む(リポジトリには書かない。OAuth 2.0):
+//   X_CLIENT_ID / X_CLIENT_SECRET / X_REFRESH_TOKEN
+//   X_NEW_REFRESH_FILE … 入れかわった次のリフレッシュトークンを書き出す先(ワークフローが Secrets へもどす)
 // 予約の書き方は promo/x/README.md。外部ライブラリは使わない。
 
-import { createHmac, randomBytes } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync, renameSync, existsSync, mkdirSync } from 'node:fs';
 import { join, basename, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -115,53 +115,52 @@ export function duePosts(queue, now = new Date(), limit = MAX_PER_RUN) {
   return [...queue].filter((p) => !p.at || p.at <= now).sort(postOrder).slice(0, limit);
 }
 
-// ───────── OAuth 1.0a(ユーザーとして投稿するための署名) ─────────
+// ───────── OAuth 2.0(ユーザーとして投稿するための鍵) ─────────
+//
+// X の Developer Console で「自分のアカウント用のアクセストークンとリフレッシュトークン」を生成し、
+// リフレッシュトークンを Secrets に置く。アクセストークンは2時間ほどで切れるので、毎回リフレッシュトークンから
+// 取りなおす。そのときリフレッシュトークンも新しいものに入れかわる(古いものは使えなくなる)ので、
+// 新しいほうを X_NEW_REFRESH_FILE に書き出し、ワークフローが Secrets へ書きもどす。
 
-export const pct = (s) => encodeURIComponent(s).replace(/[!'()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+export const TOKEN_URL = `${API}/oauth2/token`;
 
-/** 署名をつくる。params には URL のクエリと(フォーム送信なら)本文の項目を入れる。JSON や multipart の本文は入れない。 */
-export function oauthSignature(method, url, params, consumerSecret, tokenSecret) {
-  const norm = Object.entries(params)
-    .map(([k, v]) => [pct(k), pct(String(v))])
-    .sort(([a, av], [b, bv]) => (a < b ? -1 : a > b ? 1 : av < bv ? -1 : av > bv ? 1 : 0))
-    .map(([k, v]) => `${k}=${v}`)
-    .join('&');
-  const base = [method.toUpperCase(), pct(url), pct(norm)].join('&');
-  return createHmac('sha1', `${pct(consumerSecret)}&${pct(tokenSecret)}`).update(base).digest('base64');
-}
-
-export function oauthHeader(method, url, keys, { nonce = randomBytes(16).toString('hex'), timestamp = Math.floor(Date.now() / 1000) } = {}) {
-  const u = new URL(url);
-  const oauth = {
-    oauth_consumer_key: keys.apiKey,
-    oauth_nonce: nonce,
-    oauth_signature_method: 'HMAC-SHA1',
-    oauth_timestamp: String(timestamp),
-    oauth_token: keys.accessToken,
-    oauth_version: '1.0',
-  };
-  const query = Object.fromEntries(u.searchParams);
-  const sig = oauthSignature(method, u.origin + u.pathname, { ...query, ...oauth }, keys.apiSecret, keys.accessSecret);
-  return 'OAuth ' + Object.entries({ ...oauth, oauth_signature: sig }).map(([k, v]) => `${pct(k)}="${pct(v)}"`).join(', ');
+/** リフレッシュトークンから、アクセストークン(と次のリフレッシュトークン)をもらう。 */
+export async function refreshAccessToken({ clientId, clientSecret, refreshToken }, fetchImpl = fetch) {
+  const headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
+  if (clientSecret) headers.Authorization = 'Basic ' + Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
+  const body = new URLSearchParams({ grant_type: 'refresh_token', refresh_token: refreshToken, client_id: clientId });
+  const res = await fetchImpl(TOKEN_URL, { method: 'POST', headers, body: body.toString() });
+  const raw = await res.text();
+  if (!res.ok) {
+    throw new Error(`リフレッシュトークンで鍵を取りなおせませんでした(${res.status})。` +
+      `Developer Console でアクセストークンとリフレッシュトークンを生成しなおし、X_REFRESH_TOKEN を登録しなおしてください。\n${raw.slice(0, 400)}`);
+  }
+  const json = JSON.parse(raw);
+  if (!json.access_token) throw new Error('アクセストークンが返りませんでした');
+  return { accessToken: json.access_token, refreshToken: json.refresh_token || refreshToken, scope: json.scope || '' };
 }
 
 // ───────── X API ─────────
 
-function keysFromEnv() {
-  const keys = {
-    apiKey: process.env.X_API_KEY,
-    apiSecret: process.env.X_API_SECRET,
-    accessToken: process.env.X_ACCESS_TOKEN,
-    accessSecret: process.env.X_ACCESS_SECRET,
-  };
-  const missing = Object.entries({ X_API_KEY: keys.apiKey, X_API_SECRET: keys.apiSecret, X_ACCESS_TOKEN: keys.accessToken, X_ACCESS_SECRET: keys.accessSecret })
-    .filter(([, v]) => !v).map(([k]) => k);
+function credsFromEnv() {
+  const env = { X_CLIENT_ID: process.env.X_CLIENT_ID, X_REFRESH_TOKEN: process.env.X_REFRESH_TOKEN };
+  const missing = Object.entries(env).filter(([, v]) => !v).map(([k]) => k);
   if (missing.length) throw new Error(`鍵が設定されていません: ${missing.join(', ')}(GitHub の Settings → Secrets and variables → Actions)`);
-  return keys;
+  return { clientId: env.X_CLIENT_ID, clientSecret: process.env.X_CLIENT_SECRET || '', refreshToken: env.X_REFRESH_TOKEN };
 }
 
-async function call(method, url, keys, body, headers = {}) {
-  const res = await fetch(url, { method, body, headers: { Authorization: oauthHeader(method, url, keys), ...headers } });
+/** 鍵を取りなおし、新しいリフレッシュトークンをすぐ書き出す(このあと投稿が失敗しても、なくさないように)。 */
+async function login() {
+  const t = await refreshAccessToken(credsFromEnv());
+  if (process.env.GITHUB_ACTIONS) for (const v of [t.accessToken, t.refreshToken]) console.log(`::add-mask::${v}`);
+  if (process.env.X_NEW_REFRESH_FILE) writeFileSync(process.env.X_NEW_REFRESH_FILE, t.refreshToken, { mode: 0o600 });
+  const need = ['tweet.write', 'media.write', 'offline.access'].filter((s) => t.scope && !t.scope.split(' ').includes(s));
+  if (need.length) console.log(`::warning::鍵に ${need.join(' / ')} の権限がありません。アプリの権限を Read and write にしてから、トークンを生成しなおしてください`);
+  return t.accessToken;
+}
+
+async function call(method, url, token, body, headers = {}) {
+  const res = await fetch(url, { method, body, headers: { Authorization: `Bearer ${token}`, ...headers } });
   const raw = await res.text();
   let json = null;
   try { json = JSON.parse(raw); } catch { /* 本文が JSON でないときはそのまま出す */ }
@@ -169,25 +168,25 @@ async function call(method, url, keys, body, headers = {}) {
   return json;
 }
 
-async function uploadImage(path, alt, keys) {
+async function uploadImage(path, alt, token) {
   const form = new FormData();
   const type = IMAGE_TYPES[extname(path).toLowerCase()];
   form.append('media', new Blob([readFileSync(path)], { type }), basename(path));
   form.append('media_category', 'tweet_image');
-  const res = await call('POST', `${API}/media/upload`, keys, form);
+  const res = await call('POST', `${API}/media/upload`, token, form);
   const id = res?.data?.id ?? res?.media_id_string;
   if (!id) throw new Error(`画像を上げたのに ID が返りませんでした: ${JSON.stringify(res).slice(0, 400)}`);
   if (alt) {
-    await call('POST', `${API}/media/metadata`, keys, JSON.stringify({ id, metadata: { alt_text: { text: alt.slice(0, 1000) } } }), { 'Content-Type': 'application/json' })
+    await call('POST', `${API}/media/metadata`, token, JSON.stringify({ id, metadata: { alt_text: { text: alt.slice(0, 1000) } } }), { 'Content-Type': 'application/json' })
       .catch((e) => console.warn('代替テキストは付けられませんでした(投稿は続けます):', e.message));
   }
   return id;
 }
 
-export async function publish(post, keys, root = ROOT) {
+export async function publish(post, token, root = ROOT) {
   const body = { text: post.text };
-  if (post.image) body.media = { media_ids: [await uploadImage(join(root, post.image), post.alt, keys)] };
-  const res = await call('POST', `${API}/tweets`, keys, JSON.stringify(body), { 'Content-Type': 'application/json' });
+  if (post.image) body.media = { media_ids: [await uploadImage(join(root, post.image), post.alt, token)] };
+  const res = await call('POST', `${API}/tweets`, token, JSON.stringify(body), { 'Content-Type': 'application/json' });
   const id = res?.data?.id;
   if (!id) throw new Error(`投稿したのに ID が返りませんでした: ${JSON.stringify(res).slice(0, 400)}`);
   return id;
@@ -227,10 +226,14 @@ async function main() {
     return;
   }
 
-  const keys = dry ? null : keysFromEnv();
+  const token = await login();
+  if (dry) {
+    const me = await call('GET', `${API}/users/me`, token).catch((e) => ({ error: e.message }));
+    console.log(me?.data ? `鍵は使えます: @${me.data.username} として投稿します` : `鍵の確認: ${me.error ?? JSON.stringify(me)}`);
+  }
   for (const p of due) {
     if (dry) { console.log(`[DRY_RUN] ${p.name} を出すところでした\n${p.text}\n画像: ${p.image ?? 'なし'}`); continue; }
-    const id = await publish(p, keys);
+    const id = await publish(p, token);
     markSent(p, id, now);
     console.log(`✓ ${p.name} を投稿しました https://x.com/i/web/status/${id}`);
   }

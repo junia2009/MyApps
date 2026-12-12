@@ -11,37 +11,47 @@
 
 ## はじめの設定(1回だけ)
 
-### 1. X の開発者アカウントとアプリを作る
+X の鍵は OAuth 2.0 を使う(2026年12月1日以降に作ったアプリでは OAuth 1.0a が使えない)。
+X のリフレッシュトークンは使うたびに新しいものに入れかわるので、ワークフローが毎回 GitHub の Secrets に
+書きもどす。そのための GitHub のトークンも1つ作る。
 
-1. 投稿したい X のアカウントでログインしたまま、Developer Console(https://console.x.com 、
-   開けないときは https://developer.x.com )を開いて開発者登録をする。使い道の説明には
-   「自分の個人開発ゲームの紹介を、自分のアカウントに予約投稿するため」のように書く。
-2. **Create App** でアプリを作る(名前は何でもよい。例: `uribou-autopost`)。
-3. アプリの **User authentication settings** を開いて、App permissions を **Read and write** にして保存する。
-   (Callback URL や Website を聞かれたら、どちらも `https://junia2009.github.io/MyApps/` でよい)
-4. **Keys and tokens** で、次の4つを作って控える。どれも一度しか表示されない。
-   - API Key と API Key Secret(Consumer Keys)
-   - Access Token と Access Token Secret(**手順3のあとで** Generate / Regenerate したもの。
-     先に作ったものは読むだけの権限のままで、投稿できない)
-5. 支払い(Billing / Credits)でクレジットを買う。まずは最低額で足りる。
-   使いすぎ防止の上限(spending limit)も設定しておくと安心。
+### 1. X のアプリの設定とトークン
 
-### 2. GitHub に鍵を登録する
+1. Developer Console(https://console.x.com )でアプリを開く。
+2. **ユーザー認証の設定(User authentication settings)** を開いて、次のようにして保存する。
+   - アプリの権限(App permissions): **Read and write**
+   - アプリの種類(Type of App): **Web App, Automated App or Bot**
+   - Callback URL と Website: どちらも `https://junia2009.github.io/MyApps/` でよい
+3. **Keys & Tokens** で、次の3つを控える。
+   - **クライアントID**
+   - **クライアントシークレット**(見えないときは Rotate で作りなおす)
+   - **アクセストークン** の欄の「生成」で出る **リフレッシュトークン**(アクセストークンのほうは使わない)。
+     **手順2のあとで** 生成すること。先に作ったものは投稿の権限がない
+4. 支払い(Billing / Credits)でクレジットを買う。まずは最低額で足りる。使いすぎ防止の上限も設定しておくと安心。
 
-MyApps リポジトリの **Settings → Secrets and variables → Actions → New repository secret** で、
-次の名前で4つ登録する(値は手順1-4で控えたもの)。
+### 2. GitHub のトークンを作る(リフレッシュトークンを書きもどすため)
+
+1. GitHub の **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**。
+2. 名前: `x-autopost`。有効期限: 長め(1年など。切れたら作りなおして、下の `SECRETS_PAT` を登録しなおす)。
+3. Repository access: **Only select repositories** で **MyApps** だけを選ぶ。
+4. Permissions → Repository permissions → **Secrets** を **Read and write** にする(ほかは触らない)。
+5. Generate して出たトークンを控える。
+
+### 3. GitHub に鍵を登録する
+
+MyApps リポジトリの **Settings → Secrets and variables → Actions → New repository secret** で4つ登録する。
 
 | 名前 | 値 |
 | --- | --- |
-| `X_API_KEY` | API Key |
-| `X_API_SECRET` | API Key Secret |
-| `X_ACCESS_TOKEN` | Access Token |
-| `X_ACCESS_SECRET` | Access Token Secret |
+| `X_CLIENT_ID` | クライアントID |
+| `X_CLIENT_SECRET` | クライアントシークレット |
+| `X_REFRESH_TOKEN` | リフレッシュトークン |
+| `SECRETS_PAT` | 手順2の GitHub のトークン |
 
-### 3. ためしに動かす
+### 4. ためしに動かす
 
 1. **Actions → X に自動投稿 → Run workflow**。「ためし」にチェックが入ったまま実行すると、
-   投稿せずに次に出す内容だけが表示される。
+   投稿せずに「@アカウント名 として投稿します」と、次に出す内容が表示される。
 2. 本当に1件出して確かめるときは、チェックを外して実行する。X に出て、その在庫が `sent/` へ移る。
 
 これで、あとは月・水・金の 19:00 に自動で出ていく。
@@ -63,6 +73,13 @@ alt: 画像の説明                   # なくてもよい
 - main に push すると、書き方の誤り(長すぎ・URL 入り・画像がない など)を自動で確かめる。
   手元なら `node scripts/x-post.mjs --check`。
 - 在庫が残り3件を切ると、実行結果に注意が出る。空になると実行が失敗になって GitHub からメールが届く。
+
+## うまくいかないとき
+
+- 「リフレッシュトークンで鍵を取りなおせませんでした」: X のリフレッシュトークンが使えなくなっている。
+  Developer Console でもう一度「生成」して、`X_REFRESH_TOKEN` を登録しなおす。
+- 「X_REFRESH_TOKEN を書きもどせませんでした」: `SECRETS_PAT` の期限切れか権限不足。手順2で作りなおして登録しなおし、
+  そのうえで上と同じく `X_REFRESH_TOKEN` も登録しなおす。
 
 ## 止めたいとき
 
