@@ -1,0 +1,81 @@
+name: X に自動投稿
+
+# 月・水・金の 19:00(日本時間)に、promo/x/queue/ の在庫から1件だけ X に投稿する。確認なしで出る。
+# 出した予約は promo/x/sent/ へ移してコミットする。止めたいときは Actions の画面でこのワークフローを Disable にする。
+# 鍵は Settings → Secrets and variables → Actions に X_CLIENT_ID / X_CLIENT_SECRET / X_REFRESH_TOKEN(X の OAuth 2.0)と、
+# SECRETS_PAT(X_REFRESH_TOKEN を書きかえるための GitHub のトークン)。
+# X のリフレッシュトークンは使うたびに新しいものに入れかわるので、毎回 Secrets へ書きもどす。
+# 使いかたは promo/x/README.md。
+on:
+  schedule:
+    - cron: '0 10 * * 1,3,5' # UTC。日本時間の 19:00(GitHub の混み具合で数分〜数十分おくれることがある)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'ためし(投稿せずに、鍵が使えるかと次に出す内容だけを表示する)'
+        type: boolean
+        default: true
+  push:
+    branches: [main]
+    paths: ['promo/x/**', 'scripts/x-post.mjs', 'test/x-post.test.mjs']
+
+permissions:
+  contents: write
+
+# 2本が同時に走って同じ投稿を2回出さないように、1本ずつ流す
+concurrency:
+  group: x-post
+  cancel-in-progress: false
+
+jobs:
+  check:
+    # 在庫を足したときは、書き方だけ確かめる(投稿しない)
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test test/x-post.test.mjs
+      - run: node scripts/x-post.mjs --check
+
+  post:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test test/x-post.test.mjs
+      - name: 1件投稿する
+        env:
+          DRY_RUN: ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '1' || '0' }}
+          X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
+          X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
+          X_REFRESH_TOKEN: ${{ secrets.X_REFRESH_TOKEN }}
+          X_NEW_REFRESH_FILE: ${{ runner.temp }}/x_refresh
+        run: node scripts/x-post.mjs
+      - name: 入れかわったリフレッシュトークンを Secrets へ書きもどす
+        # 投稿が失敗した回も、鍵を取りなおしていれば必ずもどす(古いほうはもう使えない)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.SECRETS_PAT }}
+          NEW_REFRESH: ${{ runner.temp }}/x_refresh
+        run: |
+          [ -s "$NEW_REFRESH" ] || exit 0
+          if ! gh secret set X_REFRESH_TOKEN --repo "$GITHUB_REPOSITORY" < "$NEW_REFRESH"; then
+            echo "::error::X_REFRESH_TOKEN を書きもどせませんでした。SECRETS_PAT が切れていないか確かめ、X の Developer Console でトークンを生成しなおして X_REFRESH_TOKEN を登録しなおしてください"
+            rm -f "$NEW_REFRESH"; exit 1
+          fi
+          rm -f "$NEW_REFRESH"
+      - name: 出した予約を sent/ へ移したことをコミットする
+        # 投稿のあとで在庫の誤りに気づいて失敗にした回も、出した分の移動は残す
+        if: always()
+        run: |
+          git add -A promo/x
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898+github-actions[bot]@users.noreply.github.com'
+          git commit -m "X に投稿した予約を sent/ へ移す"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done
+          exit 1
