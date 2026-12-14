@@ -41,6 +41,24 @@ export const APPS = [
     points: ['3D の島で、資源を集めて開拓', '5種類のルールと強さを選べる CPU', '合言葉ひとつで友達とオンライン対戦'],
   },
   {
+    id: 'nanimo_shinai', name: 'なにもしない', cat: 'game', updated: '2026-12',
+    desc: 'さわらずにいると景色が動きだす、なにもしなくていいブラウザゲーム。季節は現実の暦どおりに巡り、一日の出来事が絵日記に残る。',
+    url: GH + 'nanimo_shinai/', tags: ['Canvas', 'Web Audio', 'PWA'],
+    color: '#9ec8a6',
+    ask: 'なにもしない？',
+    catch: '手を止めると、景色が動きだす。',
+    points: ['さわらずにいると、時間が流れる', '季節は現実の暦どおりに巡る', '一日の出来事が、絵日記に残る'],
+  },
+  {
+    id: 'uriboo_festival', name: 'うりぼう夏まつり', cat: 'game', updated: '2026-12',
+    desc: '雨上がりの宵の夏祭りを浴衣で歩く 3D ゲーム。13軒の夜店で金魚すくいや射的、灯送りレース、神社の花火。',
+    url: GH + 'uriboo_festival/', tags: ['Three.js', 'Web Audio', 'PWA'],
+    color: '#ff7a59',
+    ask: '夏祭りに出かける？',
+    catch: '雨上がりの宵、浴衣で夜店をめぐる。',
+    points: ['灯籠の川と夜店通りを歩く', '金魚すくい・射的など9種の夜店', '灯送りレースと神社の花火'],
+  },
+  {
     id: 'sc_study_wars', name: 'SC STUDY WARS', cat: 'game', updated: '2026-11', orient: 'landscape',
     desc: '情シス見習いが相棒 AI と、経理部を詐欺から1週間守り抜くドット絵の横スクロールアクション。',
     url: GH + 'sc_study_wars/', tags: ['Canvas', 'PWA'],
@@ -177,6 +195,15 @@ export const APPS = [
   },
 
   // ---- 癒し・鑑賞 ----
+  {
+    id: '3d_graphic', name: 'オリンポス山散策', cat: 'calm', updated: '2026-12',
+    desc: 'ギリシャ神話のオリンポス山を一人称で歩ける 3D 散策。神々の聖域から冥界まで、地形も建物も光も音もすべてコードで生成。',
+    url: GH + '3d_graphic/walk/', tags: ['Three.js', 'Web Audio', 'PWA'],
+    color: '#e0b25c',
+    ask: '神々の山を歩く？',
+    catch: '神々の山を、自分の足で歩く。',
+    points: ['オリンポス山を一人称で散策', '神々の聖域から冥界まで', '地形も光も音も、すべてコード'],
+  },
   {
     id: 'aquarium2', name: '大水槽 ― バーチャル水族館', cat: 'calm', updated: '2026-09',
     desc: '水の光学現象も生き物の形も泳ぎ方も、すべてコードで手続き生成した Three.js の水族館。',

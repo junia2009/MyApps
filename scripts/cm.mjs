@@ -1,6 +1,6 @@
 // アプリの CM(14秒・縦 720×1280)と、試し見・ポスター・共有画像を作る。
 //   node scripts/cm.mjs <id> <録画した動画> [使う区間(秒)。例 "3-8,12-15.5"]
-// 録画は、アプリを実際に操作した画面の動画(縦長なら 360×720、横持ちのアプリなら 640×360 くらい)。
+// 録画は、アプリを実際に操作した画面の動画(縦長なら 360×720、横長なら 640×360 くらい。横長なら横持ちの端末に映す)。
 // 名前・キャッチ・特長3つ・色は apps.js から読む。
 // 書き出すもの: media/<id>/cm.mp4・poster.jpg・preview.mp4・og.jpg
 // Playwright(Chromium)・ffmpeg・Google Fonts に届くネットワークが要る。
@@ -24,13 +24,15 @@ if (!app || !clipArg) { console.error('使い方: node scripts/cm.mjs <id> <録�
 const clip = resolve(clipArg);
 const cat = CATEGORIES.find((c) => c.id === app.cat);
 const color = app.color ?? '#ff9475';
-const land = app.orient === 'landscape';
 
 const W = 720, H = 1280, FPS = 30, LEN = 14;
 const PHONE = [2.6, 11.2]; // 画面を見せる区間
 const SHOW = PHONE[1] - PHONE[0];
 const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]);
 const dur = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', clip]).toString());
+// 横長の録画なら、横持ちの端末に映す
+const [cw, ch] = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', clip]).toString().trim().split(',').map(Number);
+const land = app.orient === 'landscape' || cw > ch;
 
 // 使う区間をつないで、画面を見せる長さぶんのコマにする
 const segs = (segArg ?? `${Math.max(0, dur - SHOW - 0.3)}-${dur - 0.3}`).split(',').map((s) => s.split('-').map(Number));
