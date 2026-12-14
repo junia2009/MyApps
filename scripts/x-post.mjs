@@ -23,6 +23,8 @@ const API = 'https://api.x.com/2';
 
 // 1回の実行で出すのは1件まで。
 const MAX_PER_RUN = 1;
+// 定期実行の予備の回で二重に出さないための間隔。
+const MIN_GAP_HOURS = 12;
 // 画像は X の上限(5MB)まで。
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const IMAGE_TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif' };
@@ -209,6 +211,18 @@ function markSent(post, tweetId, now) {
   renameSync(from, join(SENT_DIR, post.name));
 }
 
+/** sent/ のうち、いちばん新しい投稿の時刻。 */
+export function lastPostedAt(dir = SENT_DIR) {
+  if (!existsSync(dir)) return null;
+  let last = null;
+  for (const f of readdirSync(dir).filter((f) => f.endsWith('.md'))) {
+    const m = readFileSync(join(dir, f), 'utf8').match(/^posted_at:\s*(\S+)/m);
+    const t = m && new Date(m[1]);
+    if (t && !isNaN(t) && (!last || t > last)) last = t;
+  }
+  return last;
+}
+
 // ───────── 本体 ─────────
 
 async function main() {
@@ -226,6 +240,13 @@ async function main() {
   }
 
   const now = new Date();
+  // 定期実行は GitHub の都合でおくれたり落ちたりするので、1日に何度か起こしてもらう。
+  // そのうち最初の1回だけが出し、ほかの回は「さっき出したばかり」で何もしない。手動の実行(X_FORCE=1)はいつでも出す。
+  const last = lastPostedAt();
+  if (process.env.X_FORCE !== '1' && last && now - last < MIN_GAP_HOURS * 3600_000) {
+    console.log(`前の投稿(${last.toISOString()})から ${MIN_GAP_HOURS} 時間たっていないので、今回は出しません`);
+    return;
+  }
   const due = duePosts(queue.filter((p) => problems(p).length === 0), now);
   if (!due.length) {
     console.log(`今出せる投稿がありません(待ち ${queue.length} 件)`);

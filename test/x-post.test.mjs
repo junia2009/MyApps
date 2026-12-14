@@ -113,3 +113,15 @@ test('画像が上がらなくても、文章だけで投稿して在庫を止�
     assert.deepEqual(bodies, [{ text: 'こんにちは' }]);
   } finally { globalThis.fetch = real; }
 });
+
+test('いちばん新しい投稿の時刻を sent/ から読む(予備の回で二重に出さないため)', async () => {
+  const { lastPostedAt } = await import('../scripts/x-post.mjs');
+  const { mkdtempSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const d = mkdtempSync(tmpdir() + '/sent-');
+  assert.equal(lastPostedAt(d), null);
+  writeFileSync(d + '/a.md', '---\nposted_at: 2026-12-12T11:42:47.374Z\ntweet_id: 1\n---\nx\n');
+  writeFileSync(d + '/b.md', '---\nposted_at: 2026-12-14T10:07:00.000Z\n---\ny\n');
+  writeFileSync(d + '/_note.txt', 'posted_at: 2030-01-01T00:00:00Z');
+  assert.equal(lastPostedAt(d).toISOString(), '2026-12-14T10:07:00.000Z');
+});
