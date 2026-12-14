@@ -1,0 +1,9 @@
+# X の自動投稿の目覚まし時計(index.js)。配信は .github/workflows/x-alarm.yml。
+name = "x-alarm"
+main = "index.js"
+compatibility_date = "2025-09-01"
+workers_dev = false
+
+[triggers]
+# UTC。日本時間の月・水・金 19:00
+crons = ["0 10 * * MON,WED,FRI"] # 曜日は名前で書く(数字だと日曜はじまりか月曜はじまりかで迷う)

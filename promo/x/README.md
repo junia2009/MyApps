@@ -56,6 +56,25 @@ MyApps リポジトリの **Settings → Secrets and variables → Actions → N
 
 これで、あとは月・水・金の 19:00 に自動で出ていく。
 
+## 19時ぴったりに出す(Cloudflare の目覚まし時計)
+
+GitHub の定期実行は時間どおりに動く保証がない(遅れたり、飛ばされたりする)。そこで Cloudflare の
+Cron Triggers(`workers/x-alarm/`)が月・水・金の 19:00 に起きて、「X に自動投稿」を呼ぶ。
+GitHub の定期実行(19〜22時台に4回)は予備として残してあり、先に出ていれば何もしない。
+
+はじめに1回だけ:
+
+1. **GitHub のトークンに権限を足す**: GitHub の Settings → Developer settings → Personal access tokens →
+   Fine-grained tokens → `x-autopost` → **Edit**。Repository permissions の **Actions** を **Read and write** にして
+   **Update**(トークンの値は変わらないので、Secrets の登録しなおしは要らない)。
+2. **Cloudflare の API トークンを作る**: Cloudflare のダッシュボード → 右上の人のアイコン → **My Profile** →
+   **API Tokens** → **Create Token** → 「**Edit Cloudflare Workers**」の **Use template** → いちばん下まで進んで
+   **Create Token**。出てきたトークンを控える。
+3. **Cloudflare のアカウント ID を控える**: ダッシュボードの **Workers & Pages** を開くと、右側に **Account ID** がある。
+4. MyApps の **Settings → Secrets and variables → Actions** に2つ登録する。
+   `CLOUDFLARE_API_TOKEN`(2のトークン)と `CLOUDFLARE_ACCOUNT_ID`(3の ID)。
+5. **Actions → X の目覚まし時計を配信 → Run workflow**。緑のチェックになれば、Cloudflare に `x-alarm` が入っている。
+
 ## 在庫の足しかた
 
 `queue/` に `.md` を1つ足すと1件。書き方は `queue/_template.md`(`_` で始まるファイルは投稿されない)。

@@ -1,0 +1,31 @@
+name: X の目覚まし時計を配信
+
+# workers/x-alarm(Cloudflare Workers)を配信する。main に push したときと、手で押したときに走る。
+# 要る Secrets: CLOUDFLARE_API_TOKEN(「Edit Cloudflare Workers」のテンプレートで作ったもの)/ CLOUDFLARE_ACCOUNT_ID /
+# SECRETS_PAT(Actions も Read and write にした GitHub のトークン。Worker が x-post.yml を呼ぶのに使う)
+on:
+  push:
+    branches: [main]
+    paths: ['workers/x-alarm/**', '.github/workflows/x-alarm.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test test/x-alarm.test.mjs
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: workers/x-alarm
+          secrets: |
+            GH_DISPATCH_TOKEN
+        env:
+          GH_DISPATCH_TOKEN: ${{ secrets.SECRETS_PAT }}
