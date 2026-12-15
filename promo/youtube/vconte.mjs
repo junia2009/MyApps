@@ -3,9 +3,9 @@
 // 既存の素材(thumbs/・media/<id>/preview.mp4)だけで、尺・テンポ・テロップの位置を確かめるための動画。
 // 本番は、実際の録画(コードを書く画面・バグの瞬間など)に差し替える。台本は short-01.md。
 // 書き出すもの: promo/youtube/short-01-vconte.mp4(縦 720×1280・30秒・仮の BGM 入り)
-// Playwright(Chromium)・ffmpeg・Google Fonts に届くネットワークが要る。
+// Playwright(Chromium)・ffmpeg・Google Fonts に届くネットワークが要る。台詞を変えたときは VOICEVOX も(short-01.md の8章)。
 
-import { mkdirSync, rmSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { mkdirSync, rmSync, readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -25,20 +25,23 @@ const ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a]);
 const enc = ['-r', String(FPS), '-c:v', 'libx264', '-crf', '18', '-pix_fmt', 'yuv420p', '-an'];
 
 const icon = `data:image/png;base64,${readFileSync(join(ROOT, 'icons/icon-192.png')).toString('base64')}`;
-const fonts = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@800&family=M+PLUS+1+Code:wght@500&display=swap">';
+const fonts = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800;900&family=M+PLUS+1+Code:wght@500&display=swap">';
 const css = `* { box-sizing: border-box; margin: 0; }
 body { width: ${W}px; height: ${H}px; overflow: hidden; position: relative; background: transparent; color: #fff; font-family: 'M PLUS Rounded 1c', sans-serif; font-weight: 800; }
 .sea { position: absolute; inset: 0; background:
   radial-gradient(80% 45% at 30% 12%, rgba(255,148,117,.5), transparent 70%),
   radial-gradient(70% 40% at 85% 95%, rgba(140,110,230,.6), transparent 70%),
   linear-gradient(180deg, #121a3a, #0b1026 55%, #1a1640); }
-/* テロップ: 太い縁取り。ショートの UI(下20%・右端)にかからない位置に置く */
-.t { position: absolute; left: 30px; right: 90px; text-align: center; font-family: 'Dela Gothic One', sans-serif; line-height: 1.15;
-  -webkit-text-stroke: 12px #10183a; paint-order: stroke fill; filter: drop-shadow(0 8px 0 rgba(0,0,0,.35)); }
+/* テロップ: 丸ゴシックの極太。縁取りは「後ろに置いた複製」に付けて、文字の内側を潰さない(outline() を参照)。
+   ショートの UI(下20%・右端)にかからない位置に置く */
+.t { position: absolute; left: 30px; right: 90px; text-align: center; font-weight: 900; line-height: 1.2; letter-spacing: .03em; }
 .y { color: #ffe14d; } .o { color: #ff9475; } .c { color: #5eead4; }
-.s { position: absolute; left: 40px; right: 90px; text-align: center; font-size: 34px; line-height: 1.4;
-  -webkit-text-stroke: 10px #10183a; paint-order: stroke fill; }
-.box { display: inline-block; padding: 10px 26px; border-radius: 18px; background: #fff; color: #10183a; -webkit-text-stroke: 0; font-size: 32px; }
+.s { position: absolute; left: 40px; right: 90px; text-align: center; font-size: 36px; line-height: 1.4; font-weight: 900; }
+.edge, .edge * { color: #10183a !important; -webkit-text-stroke: var(--w) #10183a; }
+.edge { filter: drop-shadow(0 7px 0 rgba(0,0,0,.4)); }
+.edge .box { visibility: hidden; }
+.box { display: inline-block; padding: 10px 26px; border-radius: 18px; background: #fff; color: #10183a; font-size: 32px; }
+.credit { position: absolute; left: 24px; bottom: 300px; font-size: 18px; color: #dfe4ff; font-weight: 800; opacity: .85; }
 .note { position: absolute; left: 24px; top: 24px; font-size: 18px; padding: 6px 12px; border-radius: 8px; background: rgba(0,0,0,.55); color: #ffe14d; font-weight: 800; -webkit-text-stroke: 0; }
 .badge { position: absolute; right: 24px; top: 24px; display: flex; gap: 8px; align-items: center; font-size: 20px; -webkit-text-stroke: 6px #10183a; paint-order: stroke fill; }
 .badge img { width: 32px; height: 32px; border-radius: 8px; }`;
@@ -50,57 +53,94 @@ const BADGE = `<p class="badge"><img src="${icon}">うりぼうスタジオ</p>`
 // bg: { clip: id, ss } / { thumbs: [...] } / { code: true } / { grid: true } / { sea: true }
 const gameIds = ['hexfrontier', 'uriboo_festival', '3D_party_game', 'aquarium2', 'fire_works', 'nanimo_shinai', 'sc_study_wars', 'play_the_tennis',
   'planet-puzzle', 'dragon-cradle', 'cosmic_shooter', 'my_suica_game', 'Othello', 'void-runner', 'stamp_generater', 'cosmic-score', '3d_model_studio', 'card_game_1'];
+// voice: ずんだもんの台詞(場面の頭から 0.1 秒後に入る)。場面の尺は台詞が収まるように自動でのびる。
 const SCENES = [
-  { name: '01 つかみ', dur: 2.2, bg: { thumbs: gameIds }, tel: [
-    [0, 9, '<p class="t" style="top:250px;font-size:64px">趣味で</p>'],
-    [0.5, 9, '<p class="t y" style="top:330px;font-size:170px">45本</p>'],
-    [1.0, 9, '<p class="t" style="top:540px;font-size:60px">ゲームとアプリ<br>つくった。</p>'],
+  { name: '01 つかみ', dur: 2.2, voice: '趣味で、ゲームとアプリを45本つくったのだ!', speed: 1.3, bg: { thumbs: gameIds }, tel: [
+    [0, 9, '<p class="t" style="top:215px;font-size:66px">趣味で</p>'],
+    [0.5, 9, '<p class="t y" style="top:305px;font-size:180px;line-height:1">45本</p>'],
+    [1.0, 9, '<p class="t" style="top:525px;font-size:62px">ゲームとアプリ<br>つくったのだ!</p>'],
   ] },
-  { name: '02 コード', dur: 2.4, bg: { code: [0, 1] }, tel: [
-    [0, 9, '<p class="t" style="top:210px;font-size:72px">コードを<br>書くと…</p>'],
+  { name: '02 コード', dur: 2.4, voice: 'コードを書くと…', bg: { code: [0, 1] }, tel: [
+    [0, 9, '<p class="t" style="top:210px;font-size:76px">コードを<br>書くと…</p>'],
   ] },
-  { name: '03 ドーン', dur: 2.0, bg: { clip: 'fire_works', ss: 0.5 }, tel: [
-    [0, 9, '<p class="t o" style="top:240px;font-size:110px;transform:rotate(-6deg)">ドーーン!!</p>'],
-    [0.8, 9, '<p class="t y" style="top:860px;font-size:84px">動いた!!</p>'],
+  { name: '03 ドーン', dur: 2.0, voice: 'ドーン!動いたのだ!', bg: { clip: 'fire_works', ss: 0.5 }, tel: [
+    [0, 9, '<p class="t o" style="top:240px;font-size:112px;transform:rotate(-6deg)">ドーーン!!</p>'],
+    [0.7, 9, '<p class="t y" style="top:860px;font-size:86px">動いたのだ!!</p>'],
   ] },
-  { name: '04 魚', dur: 1.8, bg: { clip: 'aquarium2', ss: 0 }, tel: [
+  { name: '04 魚', dur: 1.8, voice: '魚が泳いだのだ!', bg: { clip: 'aquarium2', ss: 0 }, tel: [
     [0, 9, '<p class="s" style="top:220px">書いたものが、動く。</p><p class="t c" style="top:290px;font-size:84px">魚が泳いだ!</p>'],
   ] },
-  { name: '05 どうぶつ', dur: 1.8, bg: { clip: '3D_party_game', ss: 1 }, tel: [
-    [0, 9, '<p class="s" style="top:220px">書いたものが、動く。</p><p class="t y" style="top:290px;font-size:78px">どうぶつが<br>走った!</p>'],
+  { name: '05 どうぶつ', dur: 1.8, voice: 'どうぶつが走ったのだ!', bg: { clip: '3D_party_game', ss: 1 }, tel: [
+    [0, 9, '<p class="s" style="top:220px">書いたものが、動く。</p><p class="t y" style="top:290px;font-size:80px">どうぶつが<br>走った!</p>'],
   ] },
-  { name: '06 祭り', dur: 1.8, bg: { clip: 'uriboo_festival', ss: 1 }, tel: [
-    [0, 9, '<p class="s" style="top:220px">書いたものが、動く。</p><p class="t o" style="top:290px;font-size:78px">お祭りが<br>できた!</p>'],
+  { name: '06 祭り', dur: 1.8, voice: 'お祭りができたのだ!', bg: { clip: 'uriboo_festival', ss: 1 }, tel: [
+    [0, 9, '<p class="s" style="top:220px">書いたものが、動く。</p><p class="t o" style="top:290px;font-size:80px">お祭りが<br>できた!</p>'],
   ] },
-  { name: '07 バグ', dur: 3.6, bg: { clip: 'aquarium2', ss: 2, bug: true }, tel: [
-    [0, 9, '<p class="t" style="top:230px;font-size:76px">でも、</p>'],
-    [0.5, 9, '<p class="t y" style="top:330px;font-size:96px">だいたい<br>バグる。</p>'],
-    [1.6, 9, '<p class="s" style="top:900px"><span class="box">魚が天井を泳ぐ</span></p>'],
+  { name: '07 バグ', dur: 3.6, voice: 'でも…だいたいバグるのだ。', style: 76, at: 0.15, bg: { clip: 'aquarium2', ss: 2, bug: true }, tel: [
+    [0, 9, '<p class="t" style="top:230px;font-size:78px">でも、</p>'],
+    [0.9, 9, '<p class="t y" style="top:330px;font-size:100px">だいたい<br>バグるのだ。</p>'],
+    [2.2, 9, '<p class="s" style="top:900px"><span class="box">魚が天井を泳ぐ</span></p>'],
     [0, 9, '<p class="note" style="top:60px">※本番は実際のバグ映像に差し替え</p>'],
   ] },
-  { name: '08 直す', dur: 3.0, bg: { clip: 'hexfrontier', ss: 1 }, tel: [
-    [0, 9, '<p class="t" style="top:230px;font-size:64px">直して、<br>動いた瞬間が</p>'],
-    [0.9, 9, '<p class="t y" style="top:410px;font-size:96px">いちばん<br>楽しい。</p>'],
+  { name: '08 直す', dur: 3.0, voice: '直して、動いた瞬間が、いちばん楽しいのだ!', bg: { clip: 'hexfrontier', ss: 1 }, tel: [
+    [0, 9, '<p class="t" style="top:230px;font-size:66px">直して、<br>動いた瞬間が</p>'],
+    [1.3, 9, '<p class="t y" style="top:420px;font-size:100px">いちばん<br>楽しい!</p>'],
   ] },
-  { name: '09 なにもしない', dur: 3.0, bg: { clip: 'nanimo_shinai', ss: 1 }, tel: [
-    [0, 9, '<p class="t" style="top:230px;font-size:64px">楽しすぎて</p>'],
-    [0.9, 9, '<p class="t c" style="top:320px;font-size:80px">なにもしない<br>ゲームまで<br>作った。</p>'],
-    [2.0, 9, '<p class="s" style="top:900px"><span class="box">さわらないのが正解</span></p>'],
+  { name: '09 なにもしない', dur: 3.0, voice: '楽しすぎて、なにもしないゲームまで作ったのだ。', bg: { clip: 'nanimo_shinai', ss: 0.5 }, tel: [
+    [0, 9, '<p class="t" style="top:230px;font-size:66px">楽しすぎて</p>'],
+    [0.9, 9, '<p class="t c" style="top:320px;font-size:82px">なにもしない<br>ゲームまで<br>作ったのだ。</p>'],
+    [2.4, 9, '<p class="s" style="top:900px"><span class="box">さわらないのが正解</span></p>'],
   ] },
-  { name: '10 ぜんぶ無料', dur: 3.4, bg: { grid: true }, tel: [
-    [0, 9, '<p class="t" style="top:260px;font-size:76px">ぜんぶ<br><span class="y">ブラウザで無料</span></p>'],
+  { name: '10 ぜんぶ無料', dur: 3.4, voice: 'ぜんぶブラウザで、無料で遊べるのだ!', bg: { grid: true }, tel: [
+    [0, 9, '<p class="t" style="top:260px;font-size:78px">ぜんぶ<br><span class="y">ブラウザで無料</span></p>'],
     [1.0, 9, '<p class="s" style="top:900px"><span class="box">インストール不要・スマホOK</span></p>'],
   ] },
-  { name: '11 なかま', dur: 3.6, bg: { sea: true }, tel: [
-    [0, 9, `<div style="position:absolute;left:0;right:60px;top:200px;text-align:center"><img src="${icon}" style="width:150px;border-radius:36px;box-shadow:0 10px 40px rgba(0,0,0,.5)"></div>`],
-    [0.2, 9, '<p class="t" style="top:400px;font-size:72px">いっしょに<span class="y">遊ぼう。</span></p>'],
-    [1.0, 9, '<p class="t" style="top:500px;font-size:72px">いっしょに<span class="o">作ろう。</span></p>'],
-    [1.8, 9, '<p class="t c" style="top:650px;font-size:60px">うりぼうスタジオ</p><p class="s" style="top:750px">チャンネル登録で、なかま入り</p><p class="s" style="top:820px;font-size:26px">junia2009.github.io/MyApps</p>'],
+  { name: '11 なかま', dur: 3.6, voice: 'いっしょに遊ぶのだ!いっしょに作るのだ!', style: 1, bg: { sea: true }, tel: [
+    [0, 9, `<div style="position:absolute;left:0;right:60px;top:200px;text-align:center"><img src="${icon}" style="width:150px;border-radius:36px;box-shadow:0 10px 40px rgba(0,0,0,.5)"></div><p class="credit">VOICEVOX:ずんだもん</p>`],
+    [0.1, 9, '<p class="t" style="top:400px;font-size:64px;white-space:nowrap">いっしょに<span class="y">遊ぼう!</span></p>'],
+    [1.2, 9, '<p class="t" style="top:500px;font-size:64px;white-space:nowrap">いっしょに<span class="o">作ろう!</span></p>'],
+    [2.2, 9, '<p class="t c" style="top:650px;font-size:62px">うりぼうスタジオ</p><p class="s" style="top:750px">チャンネル登録で、なかま入り</p><p class="s" style="top:820px;font-size:26px">junia2009.github.io/MyApps</p>'],
   ] },
-  { name: '12 ループ', dur: 1.4, bg: { code: [0.55, 0.9] }, tel: [
-    [0, 9, '<p class="t" style="top:240px;font-size:76px">だから今日も<br><span class="y">作ってる。</span></p>'],
+  { name: '12 ループ', dur: 1.4, voice: 'だから今日も、作ってるのだ。', bg: { code: [0.55, 0.9] }, tel: [
+    [0, 9, '<p class="t" style="top:240px;font-size:78px">だから今日も<br><span class="y">作ってるのだ。</span></p><p class="credit">VOICEVOX:ずんだもん</p>'],
   ] },
 ];
+
+// ───────── ずんだもんの声(VOICEVOX) ─────────
+// VOICEVOX(アプリでもエンジンでも)が動いているところへ台詞を送って WAV を作る。既定は http://127.0.0.1:50021。
+// 書き出した WAV は voice/short-01/ に置いておき、台詞が変わったものだけ作りなおす(なので VOICEVOX なしでも書き出せる)。
+// スタイル: 3 ノーマル / 1 あまあま / 7 ツンツン / 5 セクシー / 22 ささやき / 38 ヒソヒソ / 75 ヘロヘロ / 76 なみだめ
+// クレジット「VOICEVOX:ずんだもん」を動画内と概要欄に入れること。
+const VOICEVOX = process.env.VOICEVOX_URL ?? 'http://127.0.0.1:50021';
+const VOICE_DIR = join(HERE, 'voice', 'short-01');
+mkdirSync(VOICE_DIR, { recursive: true });
+const manifestFile = join(VOICE_DIR, 'lines.json');
+const lines = SCENES.map((sc, i) => sc.voice && { id: String(i + 1).padStart(2, '0'), text: sc.voice, style: sc.style ?? 3, speed: sc.speed ?? 1.15 }).filter(Boolean);
+let cached = [];
+try { cached = JSON.parse(readFileSync(manifestFile, 'utf8')); } catch {}
+const same = (a, b) => a && b && a.text === b.text && a.style === b.style && a.speed === b.speed;
+for (const l of lines) {
+  const wav = join(VOICE_DIR, l.id + '.wav');
+  if (same(l, cached.find((c) => c.id === l.id)) && existsSync(wav)) continue;
+  const q = await (await fetch(`${VOICEVOX}/audio_query?speaker=${l.style}&text=${encodeURIComponent(l.text)}`, { method: 'POST' })).json();
+  Object.assign(q, { speedScale: l.speed, intonationScale: 1.2, prePhonemeLength: 0.05, postPhonemeLength: 0.1, outputSamplingRate: 44100 });
+  const res = await fetch(`${VOICEVOX}/synthesis?speaker=${l.style}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(q) });
+  if (!res.ok) throw new Error(`VOICEVOX: ${res.status} ${await res.text()}`);
+  writeFileSync(wav, Buffer.from(await res.arrayBuffer()));
+  console.log('声', l.id, l.text);
+}
+writeFileSync(manifestFile, JSON.stringify(lines, null, 2) + '\n');
+const probe = (f) => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString());
+let clock = 0;
+SCENES.forEach((sc, i) => {
+  if (sc.voice) {
+    sc.wav = join(VOICE_DIR, String(i + 1).padStart(2, '0') + '.wav');
+    sc.at ??= 0.1;
+    sc.dur = Math.max(sc.dur, Math.ceil((sc.at + probe(sc.wav) + 0.15) * 10) / 10);
+  }
+  sc.start = clock;
+  clock += sc.dur;
+});
 
 // ───────── 素材の書き出し ─────────
 const browser = await chromium.launch();
@@ -108,6 +148,15 @@ const pg = await browser.newPage({ viewport: { width: W, height: H } });
 const shot = async (html, file, transparent = true) => {
   await pg.setContent(html, { waitUntil: 'networkidle' });
   await pg.evaluate(() => document.fonts.ready);
+  // 縁取り: テロップを複製して後ろに置き、複製だけに太い線を引く(文字の大きさの 1/5 くらい)
+  await pg.evaluate(() => {
+    for (const el of document.querySelectorAll('.t, .s')) {
+      const e = el.cloneNode(true);
+      e.classList.add('edge');
+      e.style.setProperty('--w', Math.round(parseFloat(getComputedStyle(el).fontSize) / 5) + 'px');
+      el.before(e);
+    }
+  });
   await pg.screenshot({ path: file, omitBackground: transparent });
 };
 
@@ -163,14 +212,14 @@ await browser.close();
 
 // ───────── 場面ごとに動画にする ─────────
 const LAYOUT = (src, extra = '') =>
-  `[${src}]fps=${FPS},scale=720:960:flags=lanczos,setsar=1${extra},split[a][b];[b]scale=960:1280,crop=720:1280,boxblur=24:2,eq=brightness=-0.18[bg];[bg][a]overlay=0:170`;
+  `[${src}]fps=${FPS},scale=720:960:flags=lanczos,setsar=1,tpad=stop_mode=clone:stop_duration=6${extra},split[a][b];[b]scale=960:1280,crop=720:1280,boxblur=24:2,eq=brightness=-0.18[bg];[bg][a]overlay=0:170`;
 const parts = [];
 for (const [si, sc] of SCENES.entries()) {
   const out = join(work, `scene-${si}.mp4`);
   const t = sc.dur.toFixed(2);
   let inputs, base;
   if (sc.bg.clip) {
-    inputs = ['-ss', String(sc.bg.ss), '-t', t, '-i', join(ROOT, 'media', sc.bg.clip, 'preview.mp4')];
+    inputs = ['-ss', String(sc.bg.ss), '-i', join(ROOT, 'media', sc.bg.clip, 'preview.mp4')];
     base = sc.bg.bug
       ? `${LAYOUT('0:v', ',vflip,rgbashift=rh=8:bh=-8')},crop=690:1226:'15+14*sin(t*47)':'27+14*cos(t*39)',scale=${W}:${H}`
       : LAYOUT('0:v');
@@ -203,15 +252,18 @@ for (const [si, sc] of SCENES.entries()) {
   console.log('場面', sc.name, sc.dur + '秒');
 }
 
-// ───────── つないで、仮の BGM(120BPM のキック)をのせる ─────────
-const total = SCENES.reduce((s, c) => s + c.dur, 0);
-const bugAt = SCENES.slice(0, 6).reduce((s, c) => s + c.dur, 0);
+// ───────── つないで、声と仮の BGM(120BPM のキック)をのせる ─────────
+const total = clock;
+const bugAt = SCENES.find((sc) => sc.bg.bug).start;
 const joined = join(work, 'joined.mp4');
 ff(...parts.flatMap((p) => ['-i', p]), '-filter_complex', `${parts.map((_, i) => `[${i}:v]`).join('')}concat=n=${parts.length}:v=1[v]`, '-map', '[v]', ...enc, joined);
 const u = 'mod(t,0.5)';
-// 「でも、」の 0.8 秒だけ音を止める(ブレーキの間)
-const kick = `0.55*sin(2*PI*(48*${u}+3.5*(1-exp(-40*${u}))))*exp(-9*${u})*(1-between(t,${bugAt},${bugAt + 0.8}))`;
+// 「でも、」の 0.8 秒だけ BGM を止める(ブレーキの間)
+const kick = `0.3*sin(2*PI*(48*${u}+3.5*(1-exp(-40*${u}))))*exp(-9*${u})*(1-between(t,${bugAt},${bugAt + 0.8}))`;
+const voiced = SCENES.filter((sc) => sc.wav);
+const mix = voiced.map((sc, i) => `[${i + 2}:a]aresample=44100,adelay=${Math.round((sc.start + sc.at) * 1000)}:all=1[a${i}]`).join(';')
+  + `;[1:a]${voiced.map((_, i) => `[a${i}]`).join('')}amix=inputs=${voiced.length + 1}:normalize=0:duration=first,alimiter=limit=0.95[aout]`;
 const out = join(HERE, 'short-01-vconte.mp4');
-ff('-i', joined, '-f', 'lavfi', '-t', String(total), '-i', `aevalsrc='${kick}':s=44100`,
-  '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', out);
+ff('-i', joined, '-f', 'lavfi', '-t', total.toFixed(2), '-i', `aevalsrc='${kick}':s=44100`, ...voiced.flatMap((sc) => ['-i', sc.wav]),
+  '-filter_complex', mix, '-map', '0:v', '-map', '[aout]', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', out);
 console.log(`書き出し: ${out}(${total.toFixed(1)}秒)`);
