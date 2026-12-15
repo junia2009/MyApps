@@ -125,3 +125,17 @@ test('いちばん新しい投稿の時刻を sent/ から読む(予備の回で
   writeFileSync(d + '/_note.txt', 'posted_at: 2030-01-01T00:00:00Z');
   assert.equal(lastPostedAt(d).toISOString(), '2026-12-14T10:07:00.000Z');
 });
+
+test('自動の実行は、月・水・金の、まだ出していない日だけ出す(日本時間で数える)', async () => {
+  const { skipReason } = await import('../scripts/x-post.mjs');
+  const at = (s) => new Date(s);
+  // 月曜の回が丸一日おくれて火曜に走っても出さない(12/15 に実際に起きた)
+  assert.match(skipReason(at('2026-12-15T09:58:47Z'), at('2026-12-14T12:06:47Z')), /曜日ではない/);
+  // 水曜 19:00(日本時間)の目覚まし: 前の投稿が火曜なら出す
+  assert.equal(skipReason(at('2026-12-16T10:00:00Z'), at('2026-12-15T09:58:56Z')), null);
+  // 同じ水曜に予備の回が来ても、もう出していれば出さない
+  assert.match(skipReason(at('2026-12-16T13:07:00Z'), at('2026-12-16T10:00:30Z')), /もう出している/);
+  // 日付の境目は日本時間: 金曜 23:59 JST(= 14:59 UTC)は金曜あつかい、土曜 0:30 JST(= 金曜 15:30 UTC)は土曜あつかい
+  assert.equal(skipReason(at('2026-12-18T14:59:00Z'), null), null);
+  assert.match(skipReason(at('2026-12-18T15:30:00Z'), null), /曜日ではない/);
+});
