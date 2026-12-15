@@ -23,8 +23,8 @@ const API = 'https://api.x.com/2';
 
 // 1回の実行で出すのは1件まで。
 const MAX_PER_RUN = 1;
-// 定期実行の予備の回で二重に出さないための間隔。
-const MIN_GAP_HOURS = 12;
+// 自動で出す曜日(日本時間。0 = 日曜)。Cloudflare の目覚まし(workers/x-alarm)と GitHub の予備の定期実行もこれに合わせる。
+export const POST_DAYS = [1, 3, 5];
 // 画像は X の上限(5MB)まで。
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const IMAGE_TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif' };
@@ -211,6 +211,20 @@ function markSent(post, tweetId, now) {
   renameSync(from, join(SENT_DIR, post.name));
 }
 
+/** 日本時間の「年-月-日」と曜日。 */
+export function jstDay(d) {
+  const j = new Date(d.getTime() + 9 * 3600_000);
+  return { date: j.toISOString().slice(0, 10), weekday: j.getUTCDay() };
+}
+
+/** 自動の実行で出さない理由(出してよければ null)。 */
+export function skipReason(now, last) {
+  const today = jstDay(now);
+  if (!POST_DAYS.includes(today.weekday)) return `今日(${today.date})は投稿する曜日ではない`;
+  if (last && jstDay(last).date === today.date) return `今日(${today.date})はもう出している`;
+  return null;
+}
+
 /** sent/ のうち、いちばん新しい投稿の時刻。 */
 export function lastPostedAt(dir = SENT_DIR) {
   if (!existsSync(dir)) return null;
@@ -240,12 +254,12 @@ async function main() {
   }
 
   const now = new Date();
-  // 定期実行は GitHub の都合でおくれたり落ちたりするので、1日に何度か起こしてもらう。
-  // そのうち最初の1回だけが出し、ほかの回は「さっき出したばかり」で何もしない。手動の実行(X_FORCE=1)はいつでも出す。
-  const last = lastPostedAt();
-  if (process.env.X_FORCE !== '1' && last && now - last < MIN_GAP_HOURS * 3600_000) {
-    console.log(`前の投稿(${last.toISOString()})から ${MIN_GAP_HOURS} 時間たっていないので、今回は出しません`);
-    return;
+  // 自動の実行(Cloudflare の目覚まし・GitHub の予備の定期実行)は、決めた曜日の、まだ出していない日にだけ出す。
+  // GitHub の定期実行は丸一日おくれて走ることがある(12/14 月曜の回が 12/15 火曜に走って投稿した)ので、
+  // 「前の投稿から何時間」ではなく、日本時間の曜日と日付で決める。手動の実行(X_FORCE=1)はいつでも出す。
+  if (process.env.X_FORCE !== '1') {
+    const why = skipReason(now, lastPostedAt());
+    if (why) { console.log(`${why}ので、今回は出しません`); return; }
   }
   const due = duePosts(queue.filter((p) => problems(p).length === 0), now);
   if (!due.length) {

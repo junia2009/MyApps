@@ -9,7 +9,7 @@ name: X に自動投稿
 on:
   schedule:
     # 予備。UTC で、日本時間の 19:07 / 20:07 / 21:07 / 22:07。GitHub の定期実行は混むとおくれたり落ちたりする
-    # (ちょうど0分は特に混む)ので、何度か起こしてもらい、最初に起きた回だけが出す(前の投稿から12時間は出さない)
+    # (ちょうど0分は特に混む)ので、何度か起こしてもらい、最初に起きた回だけが出す。丸一日おくれて走ることもあるので、日本時間の月・水・金の、まだ出していない日にだけ出す(scripts/x-post.mjs の skipReason)
     - cron: '7 10,11,12,13 * * 1,3,5'
   workflow_dispatch:
     inputs:
@@ -56,7 +56,7 @@ jobs:
       - name: 1件投稿する
         env:
           DRY_RUN: ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '1' || '0' }}
-          # 手で押した実行はいつでも出す。目覚まし(alarm)と定期実行は、前の投稿から12時間たっていなければ出さない
+          # 手で押した実行はいつでも出す。目覚まし(alarm)と定期実行は、日本時間の月・水・金の、まだ出していない日にだけ出す
           X_FORCE: ${{ (github.event_name == 'workflow_dispatch' && inputs.source != 'alarm') && '1' || '0' }}
           X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
           X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}

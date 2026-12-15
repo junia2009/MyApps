@@ -19,7 +19,7 @@ export async function dispatch(env, fetchImpl = fetch) {
       'User-Agent': 'x-alarm-worker',
       'X-GitHub-Api-Version': '2022-11-28',
     },
-    // source: alarm … 手動実行とちがい、前の投稿から12時間たっていなければ出さない(二重投稿よけ)
+    // source: alarm … 手動実行とちがい、月・水・金の、まだ出していない日にだけ出す(二重投稿・曜日ちがいよけ)
     body: JSON.stringify({ ref: 'main', inputs: { dry_run: 'false', source: 'alarm' } }),
   });
   if (res.status !== 204) throw new Error(`GitHub ${res.status}: ${(await res.text()).slice(0, 300)}`);
