@@ -1,7 +1,7 @@
 // X の自動投稿の「目覚まし時計」。Cloudflare の Cron Triggers で月・水・金の 19:00(日本時間)に起きて、
 // GitHub の「X に自動投稿」ワークフローを呼ぶだけ。投稿そのものは GitHub 側(scripts/x-post.mjs)がする。
 // GitHub の定期実行は時間どおりに動く保証がない(遅れたり飛ばされたりする)ので、こちらで時間を守る。
-// GitHub 側の定期実行も予備として残してあり、先にこちらで出ていれば、あとの回は何もしない。
+// GitHub 側の定期実行は使わない(時間どおりに動かない)。時計はこの Worker だけ。
 //
 // 秘密: GH_DISPATCH_TOKEN(MyApps の Actions を Read and write できる GitHub のトークン)
 // 配信: .github/workflows/x-alarm.yml(main に push すると自動)

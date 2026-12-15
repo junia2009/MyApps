@@ -23,7 +23,7 @@ const API = 'https://api.x.com/2';
 
 // 1回の実行で出すのは1件まで。
 const MAX_PER_RUN = 1;
-// 自動で出す曜日(日本時間。0 = 日曜)。Cloudflare の目覚まし(workers/x-alarm)と GitHub の予備の定期実行もこれに合わせる。
+// 自動で出す曜日(日本時間。0 = 日曜)。Cloudflare の目覚まし(workers/x-alarm)もこれに合わせる。
 export const POST_DAYS = [1, 3, 5];
 // 画像は X の上限(5MB)まで。
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -254,7 +254,7 @@ async function main() {
   }
 
   const now = new Date();
-  // 自動の実行(Cloudflare の目覚まし・GitHub の予備の定期実行)は、決めた曜日の、まだ出していない日にだけ出す。
+  // 自動の実行(Cloudflare の目覚まし)は、決めた曜日の、まだ出していない日にだけ出す。
   // GitHub の定期実行は丸一日おくれて走ることがある(12/14 月曜の回が 12/15 火曜に走って投稿した)ので、
   // 「前の投稿から何時間」ではなく、日本時間の曜日と日付で決める。手動の実行(X_FORCE=1)はいつでも出す。
   if (process.env.X_FORCE !== '1') {

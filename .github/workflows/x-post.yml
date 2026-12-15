@@ -7,10 +7,8 @@ name: X に自動投稿
 # X のリフレッシュトークンは使うたびに新しいものに入れかわるので、毎回 Secrets へ書きもどす。
 # 使いかたは promo/x/README.md。
 on:
-  schedule:
-    # 予備。UTC で、日本時間の 19:07 / 20:07 / 21:07 / 22:07。GitHub の定期実行は混むとおくれたり落ちたりする
-    # (ちょうど0分は特に混む)ので、何度か起こしてもらい、最初に起きた回だけが出す。丸一日おくれて走ることもあるので、日本時間の月・水・金の、まだ出していない日にだけ出す(scripts/x-post.mjs の skipReason)
-    - cron: '7 10,11,12,13 * * 1,3,5'
+  # GitHub の定期実行(schedule)は使わない。時間どおりに動かず、丸一日おくれて別の曜日に投稿したこともあった。
+  # 時計は Cloudflare の目覚まし(workers/x-alarm)だけ。
   workflow_dispatch:
     inputs:
       dry_run:
@@ -46,7 +44,7 @@ jobs:
       - run: node scripts/x-post.mjs --check
 
   post:
-    if: github.event_name != 'push'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
