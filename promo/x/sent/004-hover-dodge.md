@@ -1,4 +1,7 @@
 ---
+posted_at: 2026-12-16T10:01:02.618Z
+tweet_id: 2133140339087061452
+url: https://x.com/i/web/status/2133140339087061452
 allow_url: true
 image: media/hover-dodge/og.jpg
 alt: HOVER DODGEのプレイ画面
