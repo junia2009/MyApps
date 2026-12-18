@@ -1,4 +1,7 @@
 ---
+posted_at: 2026-12-18T10:01:05.370Z
+tweet_id: 2133865125883064606
+url: https://x.com/i/web/status/2133865125883064606
 allow_url: true
 image: media/sc_study_wars/og.jpg
 alt: SC STUDY WARSのドット絵の画面
