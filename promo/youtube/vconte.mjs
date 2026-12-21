@@ -1,5 +1,6 @@
 // YouTube ショートの Vコンテ(仮編集)を書き出す。
-//   node promo/youtube/vconte.mjs <台本 id>     例: short-01 / short-02(shorts/<id>.mjs)
+//   node promo/youtube/vconte.mjs <台本 id>     例: short-01(shorts/<id>.mjs)
+// ※ 本番品質の動画は studio/ の撮影セットで作る(studio/capture.mjs)。こちらは尺とテンポを見るための仮編集
 // 既存の素材(thumbs/・media/<id>/preview.mp4)だけで、尺・テンポ・テロップの位置を確かめるための動画。
 // 本番は、実際の録画に差し替える。
 // 書き出すもの: promo/youtube/<id>-vconte.mp4(縦 720×1280・仮の BGM 入り)と voice/<id>/ のずんだもんの台詞

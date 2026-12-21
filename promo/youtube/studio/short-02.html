@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>撮影セット: ショート第2弾「広報ムズすぎる!助けて!」</title>
+<!--
+  ショート第2弾の「撮影セット」。3D(ドングリンピックのキャラ)とテロップを、時刻 t だけで決まる 1 枚の絵として描く。
+  capture.mjs が window.render(t) を 1/60 秒ずつ呼んで 1 コマずつ撮る(だからカクつかない)。
+  ブラウザで直接ひらくと、そのまま再生して見られる(?t=秒 でその時刻から)。
+  キャラの模型は junia2009/3D_party_game の models/(このフォルダに写してある)。
+-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800;900&display=swap">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 540px; height: 960px; overflow: hidden; background: #000; }
+  #frame { position: relative; width: 540px; height: 960px; overflow: hidden; font-family: 'M PLUS Rounded 1c', sans-serif; color: #fff; }
+  #sky { position: absolute; inset: 0; }
+  #bokeh i { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.55), rgba(255,255,255,0) 70%); }
+  canvas { position: absolute; inset: 0; width: 540px; height: 960px; }
+  #vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 80% at 50% 45%, transparent 55%, rgba(20,20,40,.35)); }
+
+  /* テロップ: 丸ゴシックの極太。縁取りは後ろに置いた複製だけに付ける(文字の内側を潰さない) */
+  .tel { position: absolute; left: 0; right: 40px; text-align: center; font-weight: 900; line-height: 1.18; letter-spacing: .03em; transform-origin: 50% 60%; white-space: nowrap; }
+  .tel > span { display: block; position: relative; }
+  .tel .edge { position: absolute; inset: 0; color: #1a1d3a; -webkit-text-stroke: var(--w) #1a1d3a; filter: drop-shadow(0 4px 0 rgba(0,0,0,.35)); }
+  .tel .edge * { color: #1a1d3a !important; }
+  .y { color: #ffe14d; } .o { color: #ff8a65; } .p { color: #ffb3c7; }
+
+  /* 再生回数のカード */
+  #card { position: absolute; left: 40px; right: 60px; top: 600px; padding: 18px 22px 20px; border-radius: 22px; background: rgba(255,255,255,.96); color: #1a1d3a; box-shadow: 0 14px 40px rgba(30,30,70,.25); transform-origin: 50% 0; }
+  #card .lbl { font-size: 15px; font-weight: 800; opacity: .6; }
+  #card .num { font-size: 58px; font-weight: 900; letter-spacing: .02em; line-height: 1.1; }
+  #card .num small { font-size: 22px; margin-left: 4px; }
+  #card .bar { position: relative; margin-top: 10px; height: 18px; border-radius: 9px; background: #e6e9f2; }
+  #card .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 9px; background: linear-gradient(90deg, #ff8a65, #ffd54d); }
+  #card .goal { position: absolute; right: -2px; top: -30px; font-size: 15px; font-weight: 900; color: #e5484d; }
+  #card .goal::after { content: ''; position: absolute; right: 8px; top: 24px; width: 3px; height: 30px; background: #e5484d; border-radius: 2px; }
+  #stamp { position: absolute; right: 70px; top: 552px; padding: 6px 16px; border: 5px solid #e5484d; border-radius: 14px; color: #e5484d; background: rgba(255,255,255,.92); font-size: 34px; font-weight: 900; transform-origin: 50% 50%; }
+  #credit { position: absolute; left: 14px; bottom: 200px; font-size: 11px; font-weight: 800; color: rgba(255,255,255,.9); text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }</script>
+</head>
+<body>
+<div id="frame">
+  <div id="sky"></div>
+  <div id="bokeh"></div>
+  <canvas id="cv"></canvas>
+  <div id="vignette"></div>
+  <div id="card"><p class="lbl">いちばん見てもらえた動画の 再生回数</p><p class="num"><span id="count">0</span><small>回</small></p>
+    <div class="bar"><i id="fill"></i><span class="goal">目標 2,000</span></div></div>
+  <div id="stamp"></div>
+  <div id="tels"></div>
+  <p id="credit">VOICEVOX:ずんだもん</p>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+// ───────── 数字(出す直前に最新にする) ─────────
+const BEST = 1904; // いちばん見てもらえたショート(12/21 15:59 時点)
+const GOAL = 2000;
+const LEFT = GOAL - BEST;
+const fmt = (v) => Math.round(v).toLocaleString('en-US');
+
+// ───────── 台本(秒) ─────────
+// S1 0.0–1.9   寄り。しょんぼりのゴンゾ「…たすけて。」
+// S2 1.9–5.2   引き。再生回数が 1,904 で止まり、目標 2,000 に届かない。めがまわる
+// S3 5.2–7.3   ブレーキ(BGM が止まる)。ゴンゾがこちらを見る「15秒だけちょうだい!」
+// S4 7.3–12.4  見返り。7匹が空から降ってきて、みんなでよろこぶ「ぜんぶひとりで作った」
+// S5 12.4–14.0 寄り(S1 と同じ画角 → 頭に戻ってループ)。手をふる「あと96回、たすけて!」
+const LENGTH = 14.0; window.LENGTH = LENGTH;
+const CUT = [0, 1.9, 5.2, 7.3, 12.4, 14.0];
+// 音のきっかけ(capture.mjs が読んで、映像に合わせて混ぜる)
+window.SHORT = {
+  id: 'short-02',
+  length: LENGTH,
+  // ずんだもん。style: 3 ノーマル / 1 あまあま / 76 なみだめ
+  voices: [
+    { id: 'v1', at: 0.12, text: '…たすけてほしいのだ。', style: 76, speed: 1.1 },
+    { id: 'v2', at: 2.0, text: `広報がムズすぎて、${GOAL}回に届かないのだ。`, style: 3, speed: 1.25 },
+    { id: 'v3', at: 5.25, text: 'だから、15秒だけちょうだい!', style: 3, speed: 1.25 },
+    { id: 'v4', at: 7.85, text: 'この子たち、ぜんぶひとりで作ったのだ!', style: 3, speed: 1.25 },
+    { id: 'v5', at: 12.5, text: 'たすけてなのだ!', style: 1, speed: 1.15 },
+  ],
+  // BGM はドングリンピックのテーマ曲(ゲームと同じ楽譜を、その場で演奏して書き出す)。
+  // しょんぼりの間は小さく、ブレーキで止めて、見返りの頭から曲の頭で大きく入る
+  music: [
+    { song: 'title', at: 0, until: 5.2, gain: 0.35 },
+    { song: 'title', at: 7.3, until: 14.0, gain: 1 },
+  ],
+  sfx: [
+    { kind: 'stamp', at: 4.2 },
+    ...[7.45, 7.6, 7.75, 7.9, 8.05, 8.2].map((at) => ({ kind: 'pop', at: at + 0.42 })),
+  ],
+};
+const shotOf = (t) => { let i = 0; while (i < CUT.length - 2 && t >= CUT[i + 1]) i++; return i; };
+
+const TELS = [
+  // [出る, 消える, 上の位置(px), 文字の大きさ(px), HTML]
+  [0.15, 1.9, 150, 54, '…たすけて。'],
+  [2.0, 5.2, 150, 42, '広報が'],
+  [2.25, 5.2, 205, 64, '<span class="o">ムズすぎる!!</span>'],
+  [5.3, 7.3, 150, 46, '正直に言うのだ'],
+  [5.75, 7.3, 212, 60, '<span class="y">15秒だけ<br>ちょうだい!</span>'],
+  [7.85, 12.4, 140, 42, 'この子たち、'],
+  [8.5, 12.4, 196, 50, 'ぜんぶ<span class="y">ひとりで</span><br>作ったのだ!'],
+  [12.45, 14.0, 140, 48, `あと<span class="o">${LEFT}回</span>、`],
+  [12.65, 14.0, 200, 64, '<span class="y">たすけて!</span>'],
+];
+
+// ───────── 3D ─────────
+const W = 540, H = 960;
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('cv'), antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(2);
+renderer.setSize(W, H, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, W / H, 0.05, 80);
+
+const hemi = new THREE.HemisphereLight(0xffffff, 0xb7c9d6, 1.6);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(2, 4, 3);
+scene.add(sun);
+const rim = new THREE.DirectionalLight(0xffe6c8, 1.4); // うしろから縁を光らせて、背景から浮かせる
+rim.position.set(-2.5, 3, -4);
+scene.add(rim);
+
+const grad = new THREE.DataTexture(new Uint8Array([110, 190, 255]), 3, 1, THREE.RedFormat);
+grad.minFilter = grad.magFilter = THREE.NearestFilter;
+grad.needsUpdate = true;
+const toon = (color) => new THREE.MeshToonMaterial({ color, gradientMap: grad });
+
+// 舞台: 草の丸い島と、奥の丘・木
+const ground = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.4, 0.3, 64), toon(0x9fd8a8));
+ground.position.y = -0.15;
+scene.add(ground);
+const hills = [[-7, -11, 5, 0x8fcf9c], [6, -13, 6.5, 0x86c795], [0, -16, 7, 0x9ad7a6]];
+for (const [x, z, r, c] of hills) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 16), toon(c)); m.position.set(x, -r * 0.55, z); scene.add(m); }
+const tree = (x, z, s) => {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.9, 10), toon(0x8a6446)); trunk.position.y = 0.45; g.add(trunk);
+  const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.62, 20, 14), toon(0x5fb877)); leaf.position.y = 1.25; leaf.scale.set(1, 1.1, 1); g.add(leaf);
+  g.position.set(x, 0, z); g.scale.setScalar(s); scene.add(g);
+};
+tree(-3.2, -2.8, 1.25); tree(3.4, -2.4, 1.05); tree(-4.6, -6, 1.6); tree(4.8, -6.5, 1.8);
+
+// 足もとの丸い影
+const shadowTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'); const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, 'rgba(20,40,40,0.35)'); r.addColorStop(1, 'rgba(20,40,40,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+})();
+const shadowGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false });
+
+// ───────── キャラ ─────────
+const PLAYER = [0xff5a4e, 0x3d8bff, 0xffc23c, 0x34c47c, 0x9b6bff];
+const lineOf = (hex) => new THREE.Color(hex).multiplyScalar(0.55);
+const loader = new GLTFLoader();
+async function load(key, size, player) {
+  const gltf = await loader.loadAsync(`./models/${key}.glb`);
+  const root = gltf.scene;
+  root.traverse((o) => { if (o.isMesh && o.material.isMeshStandardMaterial) { const m = toon(o.material.color); m.name = o.material.name; o.material = m; } });
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.material.name === 'player_color') o.material.color.setHex(player);
+    if (o.material.name === 'player_outline') o.material.color.copy(lineOf(player));
+  });
+  const mixer = new THREE.AnimationMixer(root);
+  const actions = Object.fromEntries(gltf.animations.map((a) => { const x = mixer.clipAction(a); x.play(); x.setEffectiveWeight(0); return [a.name, x]; }));
+  const faces = {};
+  root.traverse((o) => { if (o.name.startsWith('face_')) faces[o.name.slice(5)] = o; });
+  const holder = new THREE.Group();
+  holder.add(root);
+  const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+  shadow.position.y = 0.01; shadow.scale.setScalar(0.95 * size);
+  holder.add(shadow);
+  scene.add(holder);
+  return { key, root, holder, shadow, mixer, actions, faces, size };
+}
+// track: [[始まる秒, 動き], …] を、0.2 秒のクロスフェードでつなぐ(時刻だけで決まる)
+function pose(c, t, track) {
+  let i = 0; while (i < track.length - 1 && t >= track[i + 1][0]) i++;
+  const [s, clip] = track[i];
+  const prev = i > 0 ? track[i - 1] : null;
+  const k = prev ? Math.min(1, (t - s) / 0.2) : 1;
+  for (const [name, a] of Object.entries(c.actions)) {
+    let w = 0, local = 0;
+    if (name === clip) { w = k; local = t - s; }
+    else if (prev && name === prev[1] && k < 1) { w = 1 - k; local = t - prev[0]; }
+    a.setEffectiveWeight(w);
+    a.time = w > 0 ? local % a.getClip().duration : 0;
+  }
+  c.mixer.update(0);
+}
+function face(c, key) { for (const [k, n] of Object.entries(c.faces)) n.scale.setScalar(k === key ? 1 : 0); }
+
+const gonzo = await load('gonzo', 1.12, PLAYER[0]);
+const FRIENDS = [
+  // [模型, 大きさ, 色, x, z, 降りてくる秒]
+  ['ponta', 1, PLAYER[2], -0.95, -1.15, 7.45],
+  ['mimi', 1, PLAYER[1], 0.95, -1.15, 7.6],
+  ['penne', 0.95, PLAYER[3], -1.45, -2.35, 7.75],
+  ['konko', 1, PLAYER[4], 1.45, -2.35, 7.9],
+  ['kerosuke', 0.95, PLAYER[1], -0.6, -3.45, 8.05],
+  ['kirin', 1.1, PLAYER[2], 0.7, -3.55, 8.2],
+];
+const friends = await Promise.all(FRIENDS.map(async ([key, size, col, x, z, at]) => {
+  const c = await load(key, size, col);
+  c.home = new THREE.Vector3(x, 0, z); c.at = at;
+  c.holder.rotation.y = Math.atan2(-x, 6) * 0.6; // 少しだけカメラのほうを向く
+  return c;
+}));
+
+// ゴンゾの頭の高さ(寄りのカメラの狙い)
+pose(gonzo, 0, [[0, 'idle']]);
+gonzo.root.updateMatrixWorld(true);
+const head = new THREE.Vector3();
+(gonzo.root.getObjectByName('head') ?? gonzo.root).getWorldPosition(head);
+
+// ───────── カメラ ─────────
+const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const easeOut = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const lerpV = (a, b, k) => a.clone().lerp(b, k);
+const near = (d) => V(0, head.y + 0.12, d);
+function shoot(t) {
+  const s = shotOf(t), u = (t - CUT[s]) / (CUT[s + 1] - CUT[s]);
+  let pos, look, fov = 30;
+  if (s === 0 || s === 4) {
+    // 寄り: ゆっくり押しこむ(S1 と S5 は同じ画角。ループでつながる)
+    pos = lerpV(near(3.1), near(2.75), ease(u)); look = V(0, head.y + 0.22, 0); fov = 30;
+  } else if (s === 1) {
+    // 引き: 顔から全身+空の広さへ。ひとりぼっち感
+    const k = ease(Math.min(1, u * 1.3));
+    pos = lerpV(near(2.75), V(0.7, 2.4, 7.2), k); look = lerpV(V(0, head.y + 0.22, 0), V(0, 1.15, 0), k); fov = 30 + 4 * k;
+  } else if (s === 2) {
+    // ブレーキ: 正面から胸もとへ、ぐっと寄る
+    pos = lerpV(V(0, 1.2, 4.4), V(0, head.y, 3.1), easeOut(u * 1.4)); look = V(0, head.y + 0.05, 0); fov = 32;
+  } else {
+    // 見返り: みんなが降ってくるのを、ゆっくり回りこみながら
+    const a = THREE.MathUtils.lerp(-0.26, 0.18, ease(u));
+    const r = THREE.MathUtils.lerp(8.4, 7.6, ease(u));
+    pos = V(Math.sin(a) * r, 4.3, Math.cos(a) * r - 1.4); look = V(0, 0.55, -1.7); fov = 42;
+  }
+  // 手持ちカメラの小さなゆれ(時刻だけで決まる)
+  pos.x += Math.sin(t * 1.7) * 0.012 + Math.sin(t * 2.9) * 0.006;
+  pos.y += Math.sin(t * 2.3 + 1) * 0.01;
+  camera.position.copy(pos); camera.fov = fov; camera.updateProjectionMatrix(); camera.lookAt(look);
+}
+
+// ───────── 空・ボケ ─────────
+const sky = document.getElementById('sky');
+const bokeh = document.getElementById('bokeh');
+const R = (() => { let s = 11; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+const dots = Array.from({ length: 16 }, () => ({ x: R() * 540, y: R() * 700, r: 30 + R() * 90, v: 6 + R() * 14, o: 0.25 + R() * 0.45 }));
+for (const d of dots) { const i = document.createElement('i'); bokeh.append(i); d.el = i; }
+
+// ───────── テロップ ─────────
+const tels = document.getElementById('tels');
+const telEls = TELS.map(([, , top, size, html]) => {
+  const d = document.createElement('div'); d.className = 'tel'; d.style.top = top + 'px'; d.style.fontSize = size + 'px';
+  d.innerHTML = `<span class="edge" style="--w:${Math.round(size / 4.2)}px">${html}</span><span>${html}</span>`;
+  tels.append(d); return d;
+});
+const card = document.getElementById('card'), count = document.getElementById('count'), fill = document.getElementById('fill');
+const stamp = document.getElementById('stamp');
+stamp.textContent = `あと${LEFT}回`;
+const credit = document.getElementById('credit');
+// ぽんと出る(少し大きくなってから戻る)
+const pop = (x) => { if (x <= 0) return 0; if (x >= 1) return 1; const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+
+window.render = (t) => {
+  const s = shotOf(t);
+  // 空: 前半(しょんぼり)は夕方の青むらさき、見返りからは明るい昼
+  const bright = s >= 3;
+  sky.style.background = bright
+    ? 'linear-gradient(180deg, #a9dcff 0%, #d9f0ff 45%, #fff3d2 100%)'
+    : 'linear-gradient(180deg, #7f8fc4 0%, #b7b3d8 50%, #f0cfd8 100%)';
+  hemi.intensity = bright ? 1.6 : 1.25; sun.intensity = bright ? 2.2 : 1.6;
+  for (const d of dots) {
+    const y = ((d.y - t * d.v) % 760 + 760) % 760;
+    d.el.style.cssText = `left:${d.x - d.r}px;top:${y - d.r}px;width:${d.r * 2}px;height:${d.r * 2}px;opacity:${d.o * (bright ? 1 : 0.6)}`;
+  }
+
+  // ゴンゾ
+  const gTrack = [[0, 'idle'], [3.9, 'dizzy'], [5.2, 'idle'], [7.3, 'wave'], [8.6, 'cheer'], [12.4, 'wave']];
+  pose(gonzo, t, gTrack);
+  face(gonzo, t < 3.9 ? 'frustrated' : t < 5.2 ? 'frustrated' : t < 7.3 ? 'surprised' : 'happy');
+  gonzo.holder.rotation.y = s === 1 ? -0.15 : 0;
+  // 仲間: 空から降ってきて、着地でつぶれて、よろこぶ
+  for (const c of friends) {
+    const on = s === 3 && t >= c.at;
+    c.holder.visible = on;
+    if (!on) continue;
+    const k = (t - c.at) / 0.42;
+    const y = k < 1 ? 3.2 * (1 - k * k) : Math.max(0, Math.sin(Math.min(1, (k - 1) * 2.2) * Math.PI) * 0.18);
+    c.holder.position.set(c.home.x, y, c.home.z);
+    const squash = k >= 1 && k < 1.35 ? 1 - Math.sin(((k - 1) / 0.35) * Math.PI) * 0.18 : 1;
+    c.root.scale.set(c.size * (2 - squash), c.size * squash, c.size * (2 - squash));
+    c.shadow.scale.setScalar(0.95 * c.size * (k < 1 ? 0.4 + 0.6 * k : 1));
+    pose(c, t, [[c.at, 'idle'], [c.at + 0.5, 'cheer']]);
+    face(c, k < 1 ? 'surprised' : 'happy');
+  }
+  gonzo.holder.visible = true;
+
+  shoot(t);
+  renderer.render(scene, camera);
+
+  // 再生回数のカード(S2)
+  const cu = t - 2.95;
+  const cardOn = s === 1 && cu > 0;
+  card.style.opacity = cardOn ? Math.min(1, cu / 0.2) : 0;
+  card.style.transform = `translateY(${cardOn ? (1 - easeOut(cu / 0.35)) * 30 : 30}px)`;
+  const v = BEST * easeOut((t - 3.05) / 1.0);
+  count.textContent = fmt(Math.max(0, v));
+  fill.style.width = `${(Math.max(0, v) / GOAL) * 100}%`;
+  const su = (t - 4.2) / 0.28;
+  stamp.style.opacity = s === 1 && su > 0 ? 1 : 0;
+  stamp.style.transform = `rotate(-8deg) scale(${su > 0 ? 2.2 - 1.2 * pop(Math.min(1, su)) : 2})`;
+
+  // テロップ
+  TELS.forEach(([a, b], i) => {
+    const el = telEls[i];
+    const x = (t - a) / 0.26, out = (b - t) / 0.1;
+    if (t < a || t >= b) { el.style.opacity = 0; return; }
+    el.style.opacity = Math.min(1, x * 2.5, out);
+    el.style.transform = `scale(${0.72 + 0.28 * pop(Math.min(1, x))})`;
+  });
+  credit.style.opacity = s === 4 ? 1 : 0;
+};
+
+await document.fonts.ready;
+window.render(0);
+window.ready = true;
+
+// ブラウザで直接ひらいたときは、そのまま再生する
+if (!navigator.webdriver) {
+  const from = Number(new URLSearchParams(location.search).get('t') ?? 0);
+  const t0 = performance.now();
+  const loop = () => { window.render((from + (performance.now() - t0) / 1000) % LENGTH); requestAnimationFrame(loop); };
+  loop();
+}
+</script>
+</body>
+</html>
