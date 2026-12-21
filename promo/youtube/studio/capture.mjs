@@ -113,12 +113,12 @@ await mkdir(VOICE_DIR, { recursive: true });
 const manifest = join(VOICE_DIR, 'lines.json');
 let cached = [];
 try { cached = JSON.parse(readFileSync(manifest, 'utf8')); } catch {}
-const key = (v) => JSON.stringify([v.text, v.style, v.speed]);
+const key = (v) => JSON.stringify([v.text, v.style, v.speed, v.pause ?? 1]);
 for (const v of SHORT.voices) {
   const wav = join(VOICE_DIR, `${v.id}.wav`);
   if (existsSync(wav) && cached.some((c) => c.id === v.id && key(c) === key(v))) continue;
   const q = await (await fetch(`${VOICEVOX}/audio_query?speaker=${v.style}&text=${encodeURIComponent(v.text)}`, { method: 'POST' })).json();
-  Object.assign(q, { speedScale: v.speed, intonationScale: 1.25, prePhonemeLength: 0.05, postPhonemeLength: 0.08, outputSamplingRate: SR });
+  Object.assign(q, { speedScale: v.speed, intonationScale: 1.25, prePhonemeLength: 0.05, postPhonemeLength: 0.08, pauseLengthScale: v.pause ?? 1, outputSamplingRate: SR });
   const res = await fetch(`${VOICEVOX}/synthesis?speaker=${v.style}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(q) });
   if (!res.ok) throw new Error(`VOICEVOX: ${res.status}`);
   await writeFile(wav, Buffer.from(await res.arrayBuffer()));
@@ -126,7 +126,7 @@ for (const v of SHORT.voices) {
 }
 // 使わなくなった声は消す
 for (const f of await readdir(VOICE_DIR)) if (f.endsWith('.wav') && !SHORT.voices.some((v) => `${v.id}.wav` === f)) await rm(join(VOICE_DIR, f));
-await writeFile(manifest, JSON.stringify(SHORT.voices.map(({ id, text, style, speed }) => ({ id, text, style, speed })), null, 2) + '\n');
+await writeFile(manifest, JSON.stringify(SHORT.voices.map(({ id, text, style, speed, pause }) => ({ id, text, style, speed, pause })), null, 2) + '\n');
 
 // ───────── 効果音 ─────────
 const SFX = {

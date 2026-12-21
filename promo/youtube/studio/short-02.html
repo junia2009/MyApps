@@ -2,9 +2,9 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>撮影セット: ショート第2弾「広報ムズすぎる!助けて!」</title>
+<title>撮影セット: ショート第2弾「パーティゲームなのに、あとひとり足りない」</title>
 <!--
-  ショート第2弾の「撮影セット」。3D(ドングリンピックのキャラ)とテロップを、時刻 t だけで決まる 1 枚の絵として描く。
+  ショート第2弾「パーティゲームなのに、あとひとり足りない」の撮影セット。3D(ドングリンピックのキャラ)とテロップを、時刻 t だけで決まる 1 枚の絵として描く。
   capture.mjs が window.render(t) を 1/60 秒ずつ呼んで 1 コマずつ撮る(だからカクつかない)。
   ブラウザで直接ひらくと、そのまま再生して見られる(?t=秒 でその時刻から)。
   キャラの模型は junia2009/3D_party_game の models/(このフォルダに写してある)。
@@ -28,15 +28,17 @@
   .y { color: #ffe14d; } .o { color: #ff8a65; } .p { color: #ffb3c7; }
 
   /* 再生回数のカード */
-  #card { position: absolute; left: 40px; right: 60px; top: 600px; padding: 18px 22px 20px; border-radius: 22px; background: rgba(255,255,255,.96); color: #1a1d3a; box-shadow: 0 14px 40px rgba(30,30,70,.25); transform-origin: 50% 0; }
-  #card .lbl { font-size: 15px; font-weight: 800; opacity: .6; }
-  #card .num { font-size: 58px; font-weight: 900; letter-spacing: .02em; line-height: 1.1; }
-  #card .num small { font-size: 22px; margin-left: 4px; }
-  #card .bar { position: relative; margin-top: 10px; height: 18px; border-radius: 9px; background: #e6e9f2; }
-  #card .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 9px; background: linear-gradient(90deg, #ff8a65, #ffd54d); }
-  #card .goal { position: absolute; right: -2px; top: -30px; font-size: 15px; font-weight: 900; color: #e5484d; }
-  #card .goal::after { content: ''; position: absolute; right: 8px; top: 24px; width: 3px; height: 30px; background: #e5484d; border-radius: 2px; }
-  #stamp { position: absolute; right: 70px; top: 552px; padding: 6px 16px; border: 5px solid #e5484d; border-radius: 14px; color: #e5484d; background: rgba(255,255,255,.92); font-size: 34px; font-weight: 900; transform-origin: 50% 50%; }
+  /* 参加ボード(8人のパーティ)。なかまが着地するたびに 1 つずつうまる */
+  #board { position: absolute; left: 34px; right: 54px; top: 640px; padding: 14px 16px 14px; border-radius: 22px; background: rgba(255,255,255,.95); color: #1a1d3a; box-shadow: 0 14px 40px rgba(30,30,70,.25); }
+  #board .lbl { display: flex; justify-content: space-between; align-items: baseline; font-size: 16px; font-weight: 900; }
+  #board .lbl b { font-size: 26px; }
+  #board .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 4px; margin-top: 8px; }
+  .slot { text-align: center; font-size: 12px; font-weight: 900; color: #8a90a8; }
+  .slot b { display: block; width: 52px; height: 52px; margin: 0 auto 3px; border-radius: 50%; border: 3px dashed #c3c8da; background: #f3f5fa; line-height: 46px; font-size: 24px; color: #c3c8da; }
+  .slot.on { color: #1a1d3a; }
+  .slot.on b { border: 3px solid #1a1d3a; background: var(--c); color: var(--ink); font-size: 20px; }
+  .slot.you { color: #ff6b3d; }
+  .slot.you b { border: 3px dashed #ff6b3d; color: #ff6b3d; background: #fff1ea; }
   #credit { position: absolute; left: 14px; bottom: 200px; font-size: 11px; font-weight: 800; color: rgba(255,255,255,.9); text-shadow: 0 1px 2px rgba(0,0,0,.5); }
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }</script>
@@ -47,9 +49,7 @@
   <div id="bokeh"></div>
   <canvas id="cv"></canvas>
   <div id="vignette"></div>
-  <div id="card"><p class="lbl">いちばん見てもらえた動画の 再生回数</p><p class="num"><span id="count">0</span><small>回</small></p>
-    <div class="bar"><i id="fill"></i><span class="goal">目標 2,000</span></div></div>
-  <div id="stamp"></div>
+  <div id="board"><p class="lbl"><span>ドングリンピック さんかしゃ</span><b id="who">1 / 8</b></p><div class="slots" id="slots"></div></div>
   <div id="tels"></div>
   <p id="credit">VOICEVOX:ずんだもん</p>
 </div>
@@ -57,19 +57,16 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-// ───────── 数字(出す直前に最新にする) ─────────
-const BEST = 1904; // いちばん見てもらえたショート(12/21 15:59 時点)
-const GOAL = 2000;
-const LEFT = GOAL - BEST;
 const fmt = (v) => Math.round(v).toLocaleString('en-US');
 
 // ───────── 台本(秒) ─────────
-// 話: ゴンゾはひとりで困っている → なかまが来てくれる → 最後のひとりは「キミ」。来てくれるまで、また待っている(ループ)
-// S1 0.0–1.9   寄り。しょんぼりのゴンゾ「…たすけて。」
-// S2 1.9–5.2   引き。再生回数が 1,904 で止まり、あと96回とどかない。めがまわる
-// S3 5.2–7.3   ブレーキ(BGM が止まる)。ゴンゾがこちらを見て「ひとりじゃ、ムリなのだ…」
-// S4 7.3–11.7  その声に応えて、なかまが空から降ってくる「みんな、来てくれた!」「みんなでなら、とどく!」
-// S5 11.7–end 寄り。カメラ(=見ている人)に手をふる「キミも、なかまに!」→ 最後の 0.5 秒で S1 の頭の絵に戻る(完全ループ)
+// 話: パーティゲームなのに、ゴンゾはひとりぼっち → なかまが来て、参加ボードがうまっていく → あとひとり足りない
+//     → さいごのひとりは「キミ」。キミが来てくれるまで、また待っている(ループ)
+// S1 0.0–1.9   寄り。しょんぼりのゴンゾ「…だれか、あそんで。」
+// S2 1.9–5.2   引き。だれもいない広場で手をふる。参加ボードは 1/8
+// S3 5.2–7.3   ブレーキ(BGM が止まる)。ゴンゾがこちらを見て「ひとりじゃ、遊べないのだ…」
+// S4 7.3–11.7  なかまが空から降ってきて、ボードが 7/8 までうまる「みんな来てくれた!」「でも、あとひとり…!」
+// S5 11.7–end 寄り。カメラ(=見ている人)に手をふる「さいごのひとりは、キミなのだ!」→ 最後の 0.5 秒で S1 の頭の絵に戻る(完全ループ)
 // 長さは BGM の小節にそろえる: 見返りの頭(7.3 秒)から 3 小節(108BPM・1 小節 2.222 秒)で終わり、
 // 最後の小節(C)がループの頭の小節(F)へ解決する。
 const BAR = (60 / 108) * 4;
@@ -82,14 +79,14 @@ window.SHORT = {
   length: LENGTH,
   // ずんだもん。style: 3 ノーマル / 1 あまあま / 76 なみだめ
   voices: [
-    { id: 'v1', at: 0.12, text: '…たすけてほしいのだ。', style: 76, speed: 1.1 },
-    { id: 'v2', at: 1.95, text: `広報がムズすぎて、あと${LEFT}回が届かないのだ…`, style: 3, speed: 1.4 },
-    { id: 'v3', at: 5.25, text: 'ひとりじゃ、ムリなのだ…', style: 76, speed: 1.3 },
-    { id: 'v4', at: 7.9, text: 'みんな、来てくれたのだ!', style: 3, speed: 1.25 },
-    { id: 'v5', at: 9.9, text: 'みんなでなら、届くのだ!', style: 3, speed: 1.25 },
-    { id: 'v6', at: 11.8, text: 'キミも、なかまになるのだ!', style: 1, speed: 1.3 },
+    // pause: 読点の間の長さ(1 = VOICEVOX のふつう)。ショットの中におさめるために詰める
+    { id: 'v1', at: 0.08, text: 'だれか、遊んでほしいのだ…', style: 76, speed: 1.35, pause: 0.3 },
+    { id: 'v2', at: 2.2, text: 'パーティゲームなのに、ひとりぼっちなのだ…', style: 76, speed: 1.3, pause: 0.4 },
+    { id: 'v3', at: 5.25, text: 'ひとりじゃ、遊べないのだ…', style: 76, speed: 1.3, pause: 0.4 },
+    { id: 'v4', at: 7.9, text: 'みんな、来てくれたのだ!', style: 3, speed: 1.25, pause: 0.5 },
+    { id: 'v5', at: 9.9, text: 'でも、あとひとり足りないのだ!', style: 3, speed: 1.35, pause: 0.4 },
+    { id: 'v6', at: 11.8, text: 'さいごのひとりは、キミなのだ!', style: 1, speed: 1.35, pause: 0.4 },
   ],
-
   // BGM はドングリンピックのテーマ曲(ゲームと同じ楽譜を、その場で演奏して書き出す)。
   // しょんぼりの間は小さく、ブレーキで止めて、見返りの頭から曲の頭で大きく入る
   music: [
@@ -100,7 +97,6 @@ window.SHORT = {
     { song: 'title', at: 7.3, until: LENGTH, gain: 1, offset: 0.1 + (60 / 108) * 4, fadeOut: 0 },
   ],
   sfx: [
-    { kind: 'stamp', at: 4.2 },
     ...[7.45, 7.6, 7.75, 7.9, 8.05, 8.2].map((at) => ({ kind: 'pop', at: at + 0.42 })),
   ],
 };
@@ -108,17 +104,17 @@ const shotOf = (t) => { let i = 0; while (i < CUT.length - 2 && t >= CUT[i + 1])
 
 const TELS = [
   // [出る, 消える, 上の位置(px), 文字の大きさ(px), HTML]
-  [0.15, 1.9, 150, 54, '…たすけて。'],
-  [2.0, 5.2, 150, 42, '広報がムズすぎて'],
-  [2.3, 5.2, 205, 58, `あと<span class="o">${LEFT}回</span>が<br>とどかない…`],
+  [0.15, 1.9, 150, 48, '…だれか、あそんで。'],
+  [2.2, 5.2, 150, 42, 'パーティゲームなのに'],
+  [2.75, 5.2, 205, 66, '<span class="o">ひとりぼっち…</span>'],
   [5.3, 7.3, 150, 46, 'ひとりじゃ'],
-  [5.75, 7.3, 210, 66, '<span class="o">ムリなのだ…</span>'],
+  [5.75, 7.3, 210, 62, '<span class="o">遊べないのだ…</span>'],
   [7.95, 9.8, 140, 46, 'みんな、'],
   [8.2, 9.8, 198, 64, '<span class="y">来てくれた!</span>'],
-  [9.9, 11.7, 140, 46, 'みんなでなら'],
-  [10.15, 11.7, 198, 72, '<span class="y">とどく!</span>'],
-  [11.75, LENGTH - 0.3, 140, 46, `あと<span class="o">${LEFT}回</span>、`],
-  [11.95, LENGTH - 0.3, 200, 58, '<span class="y">キミも なかまに!</span>'],
+  [9.9, 11.7, 140, 46, 'でも、'],
+  [10.15, 11.7, 198, 66, '<span class="o">あとひとり…!</span>'],
+  [11.75, LENGTH - 0.3, 140, 46, 'さいごのひとりは'],
+  [11.95, LENGTH - 0.3, 200, 68, '<span class="y">キミなのだ!</span>'],
 ];
 
 // ───────── 3D ─────────
@@ -283,9 +279,16 @@ const telEls = TELS.map(([, , top, size, html]) => {
   d.innerHTML = `<span class="edge" style="--w:${Math.round(size / 4.2)}px">${html}</span><span>${html}</span>`;
   tels.append(d); return d;
 });
-const card = document.getElementById('card'), count = document.getElementById('count'), fill = document.getElementById('fill');
-const stamp = document.getElementById('stamp');
-stamp.textContent = `あと${LEFT}回`;
+// 参加ボード: ゴンゾ+なかま 6 匹+キミ
+const SLOTS = [['ゴンゾ', '#6e4b36', '#fff'], ['ポン太', '#a47b55', '#fff'], ['ミミ', '#faf4ef', '#1a1d3a'], ['ペンネ', '#2e3f63', '#fff'],
+  ['コンコ', '#f28a3a', '#fff'], ['ケロスケ', '#7cc35a', '#fff'], ['キリコ', '#f9d77c', '#1a1d3a'], ['キミ', '', '']];
+const board = document.getElementById('board'), who = document.getElementById('who');
+const slotEls = SLOTS.map(([name, c, ink]) => {
+  const d = document.createElement('div'); d.className = 'slot';
+  d.style.setProperty('--c', c); d.style.setProperty('--ink', ink);
+  d.innerHTML = `<b>?</b><span>${name === 'キミ' ? '???' : name}</span>`;
+  document.getElementById('slots').append(d); return d;
+});
 const credit = document.getElementById('credit');
 // ぽんと出る(少し大きくなってから戻る)
 const pop = (x) => { if (x <= 0) return 0; if (x >= 1) return 1; const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
@@ -304,10 +307,10 @@ window.render = (t) => {
 
   // ゴンゾ
   // 最後の idle は、ループの頭(idle の 0 秒目)と同じ姿勢で終わるように、途中から始める
-  const gTrack = [[0, 'idle'], [3.9, 'dizzy'], [5.2, 'idle'], [7.9, 'cheer'], [11.7, 'wave'], [BACK, 'idle', IDLE - (LENGTH - BACK)]];
+  const gTrack = [[0, 'idle'], [3.1, 'wave'], [4.4, 'idle'], [7.9, 'cheer'], [9.9, 'idle'], [11.7, 'wave'], [BACK, 'idle', IDLE - (LENGTH - BACK)]];
   pose(gonzo, t, gTrack);
-  // しょんぼり → なかまが降ってきて びっくり → よろこぶ → (ループの頭へ) しょんぼり
-  face(gonzo, t < 7.5 ? 'frustrated' : t < 7.9 ? 'surprised' : t < BACK + 0.25 ? 'happy' : 'frustrated');
+  // しょんぼり → なかまが降ってきて びっくり → よろこぶ → あとひとり… → キミを誘う → (ループの頭へ) しょんぼり
+  face(gonzo, t < 7.5 ? 'frustrated' : t < 7.9 ? 'surprised' : t < 9.95 ? 'happy' : t < 11.7 ? 'frustrated' : t < BACK + 0.25 ? 'happy' : 'frustrated');
   gonzo.holder.rotation.y = s === 1 ? -0.15 : 0;
   // 仲間: 空から降ってきて、着地でつぶれて、よろこぶ
   for (const c of friends) {
@@ -328,17 +331,23 @@ window.render = (t) => {
   shoot(t);
   renderer.render(scene, camera);
 
-  // 再生回数のカード(S2)
-  const cu = t - 2.95;
-  const cardOn = s === 1 && cu > 0;
-  card.style.opacity = cardOn ? Math.min(1, cu / 0.2) : 0;
-  card.style.transform = `translateY(${cardOn ? (1 - easeOut(cu / 0.35)) * 30 : 30}px)`;
-  const v = BEST * easeOut((t - 3.05) / 1.0);
-  count.textContent = fmt(Math.max(0, v));
-  fill.style.width = `${(Math.max(0, v) / GOAL) * 100}%`;
-  const su = (t - 4.2) / 0.28;
-  stamp.style.opacity = s === 1 && su > 0 ? 1 : 0;
-  stamp.style.transform = `rotate(-8deg) scale(${su > 0 ? 2.2 - 1.2 * pop(Math.min(1, su)) : 2})`;
+  // 参加ボード(S2 と S4)。ゴンゾははじめから、なかまは着地した瞬間にうまる
+  const bu = s === 1 ? t - 2.95 : s === 3 ? t - 7.35 : -1;
+  board.style.opacity = bu > 0 ? Math.min(1, bu / 0.2) : 0;
+  board.style.transform = `translateY(${bu > 0 ? (1 - easeOut(bu / 0.35)) * 30 : 30}px)`;
+  let n = 0;
+  SLOTS.forEach(([name], i) => {
+    const el = slotEls[i];
+    const at = i === 0 ? 0 : i < 7 ? FRIENDS[i - 1][5] + 0.42 : Infinity;
+    const on = i === 0 || (s >= 3 && t >= at);
+    if (on) n++;
+    el.className = 'slot' + (on ? ' on' : '') + (i === 7 && s >= 3 && t > 8.7 ? ' you' : '');
+    el.firstChild.textContent = on ? name[0] : '?';
+    el.firstChild.style.transform = on && i > 0 ? `scale(${0.6 + 0.4 * pop(Math.min(1, (t - at) / 0.25))})`
+      : i === 7 && s >= 3 && t > 8.7 ? `scale(${1 + 0.08 * Math.sin((t - 8.7) * 9)})` : '';
+    el.lastChild.textContent = on ? name : i === 7 && el.className.includes('you') ? 'キミ' : 'あき';
+  });
+  who.textContent = `${n} / 8`;
 
   // テロップ
   TELS.forEach(([a, b], i) => {
