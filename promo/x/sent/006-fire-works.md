@@ -1,4 +1,7 @@
 ---
+posted_at: 2026-12-21T10:01:25.283Z
+tweet_id: 2134952372774515073
+url: https://x.com/i/web/status/2134952372774515073
 allow_url: true
 image: media/fire_works/og.jpg
 alt: 花火シミュレーターで夜空に開く花火
