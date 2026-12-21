@@ -67,8 +67,15 @@ console.log(`\r撮影 ${N} コマ(${((Date.now() - t0) / 1000).toFixed(0)} 秒�
 // ───────── BGM: ゲームの楽譜をオフラインで演奏する ─────────
 const SR = 48000;
 const musicWavs = [];
+// [[秒, 大きさ], …] を ffmpeg の式にする(点のあいだは直線、外は端の値)
+const envExpr = (pts) => pts.slice(0, -1).reduceRight((rest, [t0, g0], i) => {
+  const [t1, g1] = pts[i + 1];
+  return `if(lt(t,${t1}),${g0}+(${g1 - g0})*(t-${t0})/${t1 - t0},${rest})`;
+}, String(pts.at(-1)[1]));
 for (const [i, m] of SHORT.music.entries()) {
-  const len = m.until - m.at;
+  // offset: 曲の何秒目から使うか(小節の頭に合わせる)。fadeOut: 終わりのしぼり(秒、0 でそのまま)。
+  // env: [[秒, 大きさ], …] この曲の中の時刻で大きさを折れ線で変える(gain にかかる)
+  const len = m.until - m.at, offset = m.offset ?? 0;
   const pcm = await page.evaluate(async ({ song, len, SR }) => {
     const { createMusic } = await import('./music/player.js');
     const ctx = new OfflineAudioContext(2, Math.ceil(SR * (len + 0.5)), SR);
@@ -84,12 +91,16 @@ for (const [i, m] of SHORT.music.entries()) {
     let s = ''; const b = new Uint8Array(out.buffer);
     for (let k = 0; k < b.length; k += 0x8000) s += String.fromCharCode(...b.subarray(k, k + 0x8000));
     return btoa(s);
-  }, { song: m.song, len, SR });
+  }, { song: m.song, len: len + offset, SR });
   const raw = join(work, `music${i}.raw`);
   await writeFile(raw, Buffer.from(pcm, 'base64'));
   const wav = join(work, `music${i}.wav`);
   // 曲の大きさをそろえ、終わりは 0.25 秒でしぼる
-  ff('-f', 's16le', '-ar', String(SR), '-ac', '2', '-i', raw, '-af', `atrim=0:${len},volume=1.8,alimiter=limit=0.89,afade=t=out:st=${Math.max(0, len - 0.25)}:d=0.25`, wav);
+  ff('-f', 's16le', '-ar', String(SR), '-ac', '2', '-i', raw, '-af', [
+    `atrim=${offset}:${offset + len},asetpts=PTS-STARTPTS,volume=1.8,alimiter=limit=0.89`,
+    m.env ? `volume='${envExpr(m.env)}':eval=frame` : null,
+    (m.fadeOut ?? 0.25) > 0 ? `afade=t=out:st=${Math.max(0, len - (m.fadeOut ?? 0.25))}:d=${m.fadeOut ?? 0.25}` : null,
+  ].filter(Boolean).join(','), wav);
   musicWavs.push({ ...m, wav });
 }
 await browser.close();
@@ -137,7 +148,8 @@ for (const v of SHORT.voices) add(join(VOICE_DIR, `${v.id}.wav`), v.at, 1.0);
 for (const s of SHORT.sfx) add(join(work, `${s.kind}.wav`), s.at, s.kind === 'pop' ? 0.5 : 0.8);
 const n = inputs.length / 2;
 // 声が出ている間は BGM を少し下げる(サイドチェインの代わりに、声の区間で音量を下げる)
-const duck = SHORT.voices.map((v) => `between(t,${v.at - from},${v.at - from + 2.2})`).join('+');
+const vlen = (v) => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', join(VOICE_DIR, `${v.id}.wav`)]).toString());
+const duck = SHORT.voices.map((v) => `between(t,${Math.max(0, v.at - from - 0.15)},${v.at - from + vlen(v) + 0.1})`).join('+');
 const musicIdx = SHORT.music.map((_, i) => i);
 const restIdx = Array.from({ length: n - SHORT.music.length }, (_, i) => i + SHORT.music.length);
 const fg = parts.join(';')

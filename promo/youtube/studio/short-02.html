@@ -14,7 +14,8 @@
   * { box-sizing: border-box; margin: 0; }
   html, body { width: 540px; height: 960px; overflow: hidden; background: #000; }
   #frame { position: relative; width: 540px; height: 960px; overflow: hidden; font-family: 'M PLUS Rounded 1c', sans-serif; color: #fff; }
-  #sky { position: absolute; inset: 0; }
+  #sky { position: absolute; inset: 0; background: linear-gradient(180deg, #7f8fc4 0%, #b7b3d8 50%, #f0cfd8 100%); }
+  #day { position: absolute; inset: 0; background: linear-gradient(180deg, #a9dcff 0%, #d9f0ff 45%, #fff3d2 100%); }
   #bokeh i { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.55), rgba(255,255,255,0) 70%); }
   canvas { position: absolute; inset: 0; width: 540px; height: 960px; }
   #vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 80% at 50% 45%, transparent 55%, rgba(20,20,40,.35)); }
@@ -42,7 +43,7 @@
 </head>
 <body>
 <div id="frame">
-  <div id="sky"></div>
+  <div id="sky"><div id="day"></div></div>
   <div id="bokeh"></div>
   <canvas id="cv"></canvas>
   <div id="vignette"></div>
@@ -67,9 +68,13 @@ const fmt = (v) => Math.round(v).toLocaleString('en-US');
 // S2 1.9–5.2   引き。再生回数が 1,904 で止まり、目標 2,000 に届かない。めがまわる
 // S3 5.2–7.3   ブレーキ(BGM が止まる)。ゴンゾがこちらを見る「15秒だけちょうだい!」
 // S4 7.3–12.4  見返り。7匹が空から降ってきて、みんなでよろこぶ「ぜんぶひとりで作った」
-// S5 12.4–14.0 寄り(S1 と同じ画角 → 頭に戻ってループ)。手をふる「あと96回、たすけて!」
-const LENGTH = 14.0; window.LENGTH = LENGTH;
-const CUT = [0, 1.9, 5.2, 7.3, 12.4, 14.0];
+// S5 12.4–end 寄り。手をふる「あと96回、たすけて!」→ 最後の 0.5 秒で S1 の頭の絵に戻る(完全ループ)
+// 長さは BGM の小節にそろえる: 見返りの頭(7.3 秒)から 3 小節(108BPM・1 小節 2.222 秒)で終わり、
+// 最後の小節(C)がループの頭の小節(F)へ解決する。
+const BAR = (60 / 108) * 4;
+const LENGTH = 7.3 + 3 * BAR; window.LENGTH = LENGTH; // 13.967 秒
+const CUT = [0, 1.9, 5.2, 7.3, 12.4, LENGTH];
+const BACK = LENGTH - 0.55; // ここからループの頭へ戻りはじめる
 // 音のきっかけ(capture.mjs が読んで、映像に合わせて混ぜる)
 window.SHORT = {
   id: 'short-02',
@@ -85,8 +90,11 @@ window.SHORT = {
   // BGM はドングリンピックのテーマ曲(ゲームと同じ楽譜を、その場で演奏して書き出す)。
   // しょんぼりの間は小さく、ブレーキで止めて、見返りの頭から曲の頭で大きく入る
   music: [
-    { song: 'title', at: 0, until: 5.2, gain: 0.35 },
-    { song: 'title', at: 7.3, until: 14.0, gain: 1 },
+    // 頭: 曲の 5 小節目(F)から。曲の出だしのフェードインを避けて、拍の頭をちょうど 0 秒に置く
+    // ループのつなぎ目では前の小節(C)からの解決の F を大きく鳴らし、しょんぼりに合わせて 0.7 秒で小さくする
+    { song: 'title', at: 0, until: 5.2, gain: 1, offset: 0.1 + 4 * (60 / 108) * 4, env: [[0, 1], [0.7, 0.35]] },
+    // 見返り: 2 小節目(Dm)の頭を 7.3 秒に置く → Bb → C で終わり、ループの頭の F へ解決する(しぼらない)
+    { song: 'title', at: 7.3, until: LENGTH, gain: 1, offset: 0.1 + (60 / 108) * 4, fadeOut: 0 },
   ],
   sfx: [
     { kind: 'stamp', at: 4.2 },
@@ -104,8 +112,8 @@ const TELS = [
   [5.75, 7.3, 212, 60, '<span class="y">15秒だけ<br>ちょうだい!</span>'],
   [7.85, 12.4, 140, 42, 'この子たち、'],
   [8.5, 12.4, 196, 50, 'ぜんぶ<span class="y">ひとりで</span><br>作ったのだ!'],
-  [12.45, 14.0, 140, 48, `あと<span class="o">${LEFT}回</span>、`],
-  [12.65, 14.0, 200, 64, '<span class="y">たすけて!</span>'],
+  [12.45, LENGTH - 0.3, 140, 48, `あと<span class="o">${LEFT}回</span>、`],
+  [12.65, LENGTH - 0.3, 200, 64, '<span class="y">たすけて!</span>'],
 ];
 
 // ───────── 3D ─────────
@@ -180,16 +188,16 @@ async function load(key, size, player) {
   scene.add(holder);
   return { key, root, holder, shadow, mixer, actions, faces, size };
 }
-// track: [[始まる秒, 動き], …] を、0.2 秒のクロスフェードでつなぐ(時刻だけで決まる)
+// track: [[始まる秒, 動き, (何秒目から)], …] を、0.2 秒のクロスフェードでつなぐ(時刻だけで決まる)
 function pose(c, t, track) {
   let i = 0; while (i < track.length - 1 && t >= track[i + 1][0]) i++;
-  const [s, clip] = track[i];
+  const [s, clip, ph = 0] = track[i];
   const prev = i > 0 ? track[i - 1] : null;
   const k = prev ? Math.min(1, (t - s) / 0.2) : 1;
   for (const [name, a] of Object.entries(c.actions)) {
     let w = 0, local = 0;
-    if (name === clip) { w = k; local = t - s; }
-    else if (prev && name === prev[1] && k < 1) { w = 1 - k; local = t - prev[0]; }
+    if (name === clip) { w = k; local = t - s + ph; }
+    else if (prev && name === prev[1] && k < 1) { w = 1 - k; local = t - prev[0] + (prev[2] ?? 0); }
     a.setEffectiveWeight(w);
     a.time = w > 0 ? local % a.getClip().duration : 0;
   }
@@ -217,6 +225,7 @@ const friends = await Promise.all(FRIENDS.map(async ([key, size, col, x, z, at])
 // ゴンゾの頭の高さ(寄りのカメラの狙い)
 pose(gonzo, 0, [[0, 'idle']]);
 gonzo.root.updateMatrixWorld(true);
+const IDLE = gonzo.actions.idle.getClip().duration;
 const head = new THREE.Vector3();
 (gonzo.root.getObjectByName('head') ?? gonzo.root).getWorldPosition(head);
 
@@ -229,7 +238,11 @@ const near = (d) => V(0, head.y + 0.12, d);
 function shoot(t) {
   const s = shotOf(t), u = (t - CUT[s]) / (CUT[s + 1] - CUT[s]);
   let pos, look, fov = 30;
-  if (s === 0 || s === 4) {
+  if (s === 4) {
+    // 寄り。最後の 0.55 秒で、ループの頭(S1 の 1 コマ目)の位置へ、止まるように戻る
+    pos = t < BACK ? lerpV(near(2.95), near(2.75), ease((t - CUT[4]) / (BACK - CUT[4]))) : lerpV(near(2.75), near(3.1), ease((t - BACK) / (LENGTH - BACK)));
+    look = V(0, head.y + 0.22, 0); fov = 30;
+  } else if (s === 0) {
     // 寄り: ゆっくり押しこむ(S1 と S5 は同じ画角。ループでつながる)
     pos = lerpV(near(3.1), near(2.75), ease(u)); look = V(0, head.y + 0.22, 0); fov = 30;
   } else if (s === 1) {
@@ -252,7 +265,7 @@ function shoot(t) {
 }
 
 // ───────── 空・ボケ ─────────
-const sky = document.getElementById('sky');
+const day = document.getElementById('day');
 const bokeh = document.getElementById('bokeh');
 const R = (() => { let s = 11; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
 const dots = Array.from({ length: 16 }, () => ({ x: R() * 540, y: R() * 700, r: 30 + R() * 90, v: 6 + R() * 14, o: 0.25 + R() * 0.45 }));
@@ -275,20 +288,20 @@ const pop = (x) => { if (x <= 0) return 0; if (x >= 1) return 1; const c = 1.7; 
 window.render = (t) => {
   const s = shotOf(t);
   // 空: 前半(しょんぼり)は夕方の青むらさき、見返りからは明るい昼
-  const bright = s >= 3;
-  sky.style.background = bright
-    ? 'linear-gradient(180deg, #a9dcff 0%, #d9f0ff 45%, #fff3d2 100%)'
-    : 'linear-gradient(180deg, #7f8fc4 0%, #b7b3d8 50%, #f0cfd8 100%)';
-  hemi.intensity = bright ? 1.6 : 1.25; sun.intensity = bright ? 2.2 : 1.6;
+  // 明るさ 0(夕方・しょんぼり)〜1(昼)。見返りで昼になり、ループの頭へ戻るときにゆっくり夕方へ
+  const bright = s < 3 ? 0 : t < BACK ? 1 : 1 - ease((t - BACK) / (LENGTH - BACK));
+  day.style.opacity = bright;
+  hemi.intensity = 1.25 + 0.35 * bright; sun.intensity = 1.6 + 0.6 * bright;
   for (const d of dots) {
     const y = ((d.y - t * d.v) % 760 + 760) % 760;
-    d.el.style.cssText = `left:${d.x - d.r}px;top:${y - d.r}px;width:${d.r * 2}px;height:${d.r * 2}px;opacity:${d.o * (bright ? 1 : 0.6)}`;
+    d.el.style.cssText = `left:${d.x - d.r}px;top:${y - d.r}px;width:${d.r * 2}px;height:${d.r * 2}px;opacity:${d.o * (0.6 + 0.4 * bright)}`;
   }
 
   // ゴンゾ
-  const gTrack = [[0, 'idle'], [3.9, 'dizzy'], [5.2, 'idle'], [7.3, 'wave'], [8.6, 'cheer'], [12.4, 'wave']];
+  // 最後の idle は、ループの頭(idle の 0 秒目)と同じ姿勢で終わるように、途中から始める
+  const gTrack = [[0, 'idle'], [3.9, 'dizzy'], [5.2, 'idle'], [7.3, 'wave'], [8.6, 'cheer'], [12.4, 'wave'], [BACK, 'idle', IDLE - (LENGTH - BACK)]];
   pose(gonzo, t, gTrack);
-  face(gonzo, t < 3.9 ? 'frustrated' : t < 5.2 ? 'frustrated' : t < 7.3 ? 'surprised' : 'happy');
+  face(gonzo, t < 5.2 ? 'frustrated' : t < 7.3 ? 'surprised' : t < BACK + 0.2 ? 'happy' : 'frustrated');
   gonzo.holder.rotation.y = s === 1 ? -0.15 : 0;
   // 仲間: 空から降ってきて、着地でつぶれて、よろこぶ
   for (const c of friends) {
@@ -329,7 +342,7 @@ window.render = (t) => {
     el.style.opacity = Math.min(1, x * 2.5, out);
     el.style.transform = `scale(${0.72 + 0.28 * pop(Math.min(1, x))})`;
   });
-  credit.style.opacity = s === 4 ? 1 : 0;
+  credit.style.opacity = s === 4 && t < LENGTH - 0.3 ? 1 : 0;
 };
 
 await document.fonts.ready;
