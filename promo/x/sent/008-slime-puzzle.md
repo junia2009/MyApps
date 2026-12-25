@@ -1,4 +1,7 @@
 ---
+posted_at: 2026-12-25T10:01:04.856Z
+tweet_id: 2136401838912176440
+url: https://x.com/i/web/status/2136401838912176440
 allow_url: true
 image: media/my_suica_game/og.jpg
 alt: スライム合成パズルの画面。深海のスライムたち
