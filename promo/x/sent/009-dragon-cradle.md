@@ -1,4 +1,7 @@
 ---
+posted_at: 2026-12-28T10:01:15.741Z
+tweet_id: 2137489047962706316
+url: https://x.com/i/web/status/2137489047962706316
 allow_url: true
 image: media/dragon-cradle/og.jpg
 alt: Dragon Cradleのドラゴン
