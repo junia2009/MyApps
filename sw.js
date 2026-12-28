@@ -1,5 +1,5 @@
 // scripts/build.mjs が書き出す。手で編集しない
-const CACHE = 'myapps-mxne5cmv';
+const CACHE = 'myapps-my7azf4d';
 const PRECACHE = [
   "./",
   "style.css",
@@ -35,6 +35,7 @@ const PRECACHE = [
   "thumbs/droid_navi.webp",
   "thumbs/family-memo.webp",
   "thumbs/fire_works.webp",
+  "thumbs/gameboy_rpg.webp",
   "thumbs/grow-recruiter-app.webp",
   "thumbs/hex-decoder.webp",
   "thumbs/hexfrontier-wide.webp",
@@ -43,6 +44,7 @@ const PRECACHE = [
   "thumbs/log_hunter.webp",
   "thumbs/my-tasks.webp",
   "thumbs/my_aquarium.webp",
+  "thumbs/my_cook_book.webp",
   "thumbs/my_suica_game.webp",
   "thumbs/nanimo_shinai.webp",
   "thumbs/netguard-rpg.webp",
@@ -81,6 +83,7 @@ const PRECACHE = [
   "covers/droid_navi.webp",
   "covers/family-memo.webp",
   "covers/fire_works.webp",
+  "covers/gameboy_rpg.webp",
   "covers/grow-recruiter-app.webp",
   "covers/hex-decoder.webp",
   "covers/hexfrontier.webp",
@@ -88,6 +91,7 @@ const PRECACHE = [
   "covers/log_hunter.webp",
   "covers/my-tasks.webp",
   "covers/my_aquarium.webp",
+  "covers/my_cook_book.webp",
   "covers/my_suica_game.webp",
   "covers/nanimo_shinai.webp",
   "covers/netguard-rpg.webp",
@@ -106,6 +110,7 @@ const PRECACHE = [
   "apps/hexfrontier/",
   "apps/nanimo_shinai/",
   "apps/uriboo_festival/",
+  "apps/gameboy_rpg/",
   "apps/sc_study_wars/",
   "apps/3D_party_game/",
   "apps/hover-dodge/",
@@ -132,6 +137,7 @@ const PRECACHE = [
   "apps/My_Work_Station/",
   "apps/Home_loan_rate/",
   "apps/used_good_list/",
+  "apps/my_cook_book/",
   "apps/family-memo/",
   "apps/my-tasks/",
   "apps/app_timer/",
