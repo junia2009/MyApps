@@ -59,6 +59,15 @@ export const APPS = [
     points: ['灯籠の川と夜店通りを歩く', '金魚すくい・射的など9種の夜店', '灯送りレースと神社の花火'],
   },
   {
+    id: 'gameboy_rpg', name: 'うりぼーい', cat: 'game', updated: '2026-12',
+    desc: 'スマホのブラウザで遊べる折りたたみ携帯ゲーム機「うりぼーい SP」と、里山の RPG・パズル・シューティングなど7本のソフト。',
+    url: GH + 'gameboy_rpg/', tags: ['C++', 'WebAssembly', 'PWA'],
+    color: '#8fb8ff',
+    ask: 'うりぼーいの電源を入れる？',
+    catch: 'ポケットに、もうひとつのゲーム機。',
+    points: ['電源を入れると、ロゴが降りてくる', 'RPG・パズルなど7本のソフト', 'C++ 製、WebAssembly で動く'],
+  },
+  {
     id: 'sc_study_wars', name: 'SC STUDY WARS', cat: 'game', updated: '2026-11', orient: 'landscape',
     desc: '情シス見習いが相棒 AI と、経理部を詐欺から1週間守り抜くドット絵の横スクロールアクション。',
     url: GH + 'sc_study_wars/', tags: ['Canvas', 'PWA'],
@@ -297,6 +306,15 @@ export const APPS = [
     ask: '「いつものやつ」を共有する？',
     catch: '「いつものやつ」を、まちがえない。',
     points: ['商品の写真とメーカーを家族で共有', 'お使いのときに見せるだけ', '買い間違いをなくす'],
+  },
+  {
+    id: 'my_cook_book', name: 'わが家の料理帖', cat: 'life', updated: '2026-12',
+    desc: '家族や友人と使う招待制の料理本。写真つきのレシピを書き、作るときは工程ごとに表示。材料は家族めもの買い物リストへ(Google ログインが必要)。',
+    url: GH + 'my_cook_book/', tags: ['Vue', 'TypeScript', 'Supabase', 'PWA'],
+    color: '#e0a85a',
+    ask: 'いつもの味を書き残す？',
+    catch: 'いつもの味を、一冊に。',
+    points: ['写真つきでレシピを残す', '作るときは工程ごとに表示', '材料を家族めもの買い物リストへ'],
   },
   {
     id: 'family-memo', name: '家族めも', cat: 'life', updated: '2026-06',
