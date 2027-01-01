@@ -1,4 +1,7 @@
 ---
+posted_at: 2027-01-01T10:01:18.297Z
+tweet_id: 2138938610002890796
+url: https://x.com/i/web/status/2138938610002890796
 allow_url: true
 image: media/my_aquarium/og.jpg
 alt: 癒し水槽の小さな水槽とエビ
